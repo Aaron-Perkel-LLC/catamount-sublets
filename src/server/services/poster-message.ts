@@ -29,8 +29,9 @@ import { RATE_LIMITS, type RateLimitRule, takeRateLimit } from "@/server/rate-li
  * poster answers them directly and the site is out of the conversation.
  *
  * Guards, in order: the sender is a community account; the listing is on
- * the public board (the only listings they can see); the poster accepts
- * outside messages and has not asked for no email; the text passes the
+ * the public board (the only listings they can see); the poster's
+ * outside-messages switch is on (the only switch: Stop email, which is about
+ * group mail, does not stop it); the text passes the
  * shared schema (length, no links); then the rate limits (per sender, per
  * sender and listing, per listing). Each message is stored for abuse review
  * (180 days; the admin's Messages section), claimed before the send under the

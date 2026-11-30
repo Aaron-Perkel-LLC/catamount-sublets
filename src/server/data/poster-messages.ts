@@ -17,8 +17,9 @@ import { audienceWhere } from "./visibility";
 /**
  * Where a relay message about a listing may go: only a listing on the public
  * board (a community account sees nothing else, so it can message nothing
- * else), with the poster's reply address. `accepting` is false when the poster
- * turned outside messages off, or asked for no email at all.
+ * else), with the poster's reply address. `accepting` is the poster's
+ * outside-messages switch and nothing else: Stop email means "no group mail",
+ * not "nobody may ask about my listing", so it does not stop the relay.
  */
 export interface RelayTarget {
   listingId: number;
@@ -38,7 +39,6 @@ export async function relayTarget(db: DbOrTx, listingId: number): Promise<RelayT
       contactEmail: listings.contactEmail,
       accountEmail: user.email,
       accepts: listings.acceptsOutsideMessages,
-      noEmail: user.noEmail,
       price: listings.price,
     })
     .from(listings)
@@ -51,7 +51,7 @@ export async function relayTarget(db: DbOrTx, listingId: number): Promise<RelayT
     listingId: row.id,
     posterId: row.userId,
     posterEmail: row.contactEmail?.trim() || row.accountEmail,
-    accepting: row.accepts && !row.noEmail,
+    accepting: row.accepts,
     price: row.price,
     semesterLabel: labelFor(semesters, true).label,
   };
@@ -135,7 +135,9 @@ export interface PosterMessageRow {
   status: PosterMessageStatus;
   error: string | null;
   body: string;
-  listingId: number | null;
+  /** The listing's number, kept after it is deleted; `listingGone` says it was. */
+  listingId: number;
+  listingGone: boolean;
   sender: { id: string; name: string | null; email: string; tier: AccountTier; banned: boolean };
   poster: { id: string; name: string | null };
 }
@@ -151,6 +153,7 @@ export async function recentPosterMessages(db: DbOrTx, limit = 100): Promise<Pos
       error: posterMessages.error,
       body: posterMessages.body,
       listingId: posterMessages.listingId,
+      listingGone: sql<boolean>`${listings.id} is null`,
       senderId: sender.id,
       senderEmail: sender.email,
       senderTier: sender.tier,
@@ -169,6 +172,7 @@ export async function recentPosterMessages(db: DbOrTx, limit = 100): Promise<Pos
     .from(posterMessages)
     .innerJoin(sender, eq(sender.id, posterMessages.senderId))
     .innerJoin(poster, eq(poster.id, posterMessages.posterId))
+    .leftJoin(listings, eq(listings.id, posterMessages.listingId))
     .orderBy(desc(posterMessages.id))
     .limit(limit);
   return rows.map((r) => ({
@@ -178,6 +182,7 @@ export async function recentPosterMessages(db: DbOrTx, limit = 100): Promise<Pos
     error: r.error,
     body: r.body,
     listingId: r.listingId,
+    listingGone: Boolean(r.listingGone),
     sender: {
       id: r.senderId,
       name: shownName(null, { firstName: r.senderFirst, lastName: r.senderLast, name: r.senderName, legacyNetid: r.senderNetid }, r.senderEmail),

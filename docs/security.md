@@ -6,7 +6,7 @@ why each is unreachable here and what would change that. Check the advisory
 list whenever `npm audit` reports one of them, and when the "revisit"
 condition happens.
 
-## Community accounts (phase 31, 18 Nov 2026)
+## Community accounts (phase 31, built 18 Nov 2026, ported onto main 30 Nov)
 
 Anyone can sign in now. An address at a school in `SCHOOLS`
 (`src/config/site.ts`: `netid@uvm.edu`, any `@mymail.champlain.edu` or
@@ -15,8 +15,9 @@ Anyone can sign in now. An address at a school in `SCHOOLS`
 set once, by `assertEmailAllowed()` in the user-create hook, and stored on
 `user.tier` (default `community`, so a path that forgets fails closed). Only
 the admin changes it (People → Make student / Make community, or approving a
-request), and that ends the account's sessions so the five-minute session
-cache can't keep the old tier.
+request; revoking an approval makes it community again), and that ends the
+account's sessions, so the change takes effect on the next request.
+Migration 0017 adds the column and makes every account before it a student.
 
 - **What they see.** Exactly what a signed-out visitor sees. Every read path
   asks `getViewer()` (`src/server/viewer.ts`), never "is there a session":
@@ -42,8 +43,8 @@ cache can't keep the old tier.
 - **Sign-in abuse.** Throwaway domains are refused (domain or any parent) from
   the vendored [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)
   blocklist (CC0), pinned to a commit in
-  `src/server/auth/disposable-domains.ts` (10,400 domains at f4cad16, 18 Nov
-  2026), server-only (not in any client bundle). Refresh with
+  `src/server/auth/disposable-domains.ts` (10,487 domains at 41ba782, re-pinned
+  30 Nov 2026), server-only (not in any client bundle). Refresh with
   `npm run update:disposable-domains -- <sha>` and review the diff; the script
   refuses a short list and any school or big-provider domain. New community
   accounts are capped at 3 per network (IPv4 address, IPv6 /64) per day and 20 an hour site-wide
@@ -51,8 +52,12 @@ cache can't keep the old tier.
   correct code, so a refusal tells only the mailbox owner and nothing reveals
   whether an address has an account. Students never count against either.
 - **The message relay** (`src/server/services/poster-message.ts`). Community
-  accounts only; public, open listings only; the poster's switch (on by
-  default) and Stop email both stop it. Messages are 20–1500 characters with
+  accounts only; public, open listings only. The poster's "Messages from
+  people outside UVM/Champlain" switch on My post (on by default) is the only
+  thing that stops it. **Stop email does not**: Stop email means "no group
+  mail from the admin", and a relayed message is someone asking about the
+  poster's own listing, which they put up to be asked about. Banned posters'
+  listings are off the board, so they get none. Messages are 20–1500 characters with
   no links (refused, not stripped); 5 per sender a day, 1 per sender per
   listing a day, 10 per listing a day. Sent from
   `messages@updates.catamountsublets.com` with `RESEND_DIGEST_API_KEY`, never
@@ -73,16 +78,20 @@ cache can't keep the old tier.
   goes into the email's subject and body. The relay's link check is strict on
   purpose (any scheme, `www.`, any letters-only TLD, after NFKC folding);
   "St.John" without a space is refused with a hint.
-- **Broadcasts name their tier.** Admin → Announce asks which accounts
-  (Students, the default; Community accounts; Everyone) for every audience
-  but named people, and shows the count for exactly that choice before
-  sending; an audience without a tier is refused (`parseAudience`).
+- **Group email names its tier.** Admin → Email asks which accounts for
+  every group (posters on the board, a semester's posters, all accounts, the
+  survey): Students, the default; Community accounts; or Students and
+  community. Hand-picked people and one address are exactly who was named.
+  `resolveAudience()` narrows by `user.tier` after the group is worked out,
+  so someone of another tier is not in the group at all (not "left out").
+  An email saved before phase 31 has no tier and reads as students
+  (`tierOf()`, decided by the group's kind, never by whether a tier is
+  stored), so no old draft reaches community accounts.
 - **Known gaps, accepted:** plus and dot variants of one mailbox
   (`me+1@gmail.com`) make separate community accounts, bounded by the
   per-network (IPv6 by /64) and site-wide caps; someone filling the
   site-wide cap blocks new community sign-ups for that hour (students are
-  never blocked). `not_accepting` on a public listing also covers a poster
-  who set Stop email, which says only that they take no outside messages.
+  never blocked).
 - **Revisit when** another school joins (add it to `SCHOOLS`; the brand check
   pattern names the schools), or relay volume makes per-message review
   impractical.

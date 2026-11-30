@@ -99,7 +99,7 @@ describe("the message relay", () => {
     expect(await db.select().from(s.posterMessages).where(eq(s.posterMessages.listingId, p.listingId))).toHaveLength(0);
   });
 
-  it("goes nowhere when the poster turned it off, or asked for no email; the toggle is the poster's", async () => {
+  it("goes nowhere when the poster turned it off; the switch is the poster's alone", async () => {
     const p = await mkListing();
     const poster = { id: p.id, email: p.email, role: "user" as const, tier: "student" as const };
     expect(await setOutsideMessagesFor(db, poster, false)).toEqual({ ok: true });
@@ -110,9 +110,16 @@ describe("the message relay", () => {
     // A community account can't flip anyone's switch (it has no listing, and the service refuses it outright).
     expect(await setOutsideMessagesFor(db, community, false)).toMatchObject({ ok: false });
 
-    await db.update(s.user).set({ noEmail: true }).where(eq(s.user.id, p.id));
-    expect(await relayStatusFor(db, community, p.listingId)).toBe("not_accepting");
     expect(sentInTests).toHaveLength(0);
+  });
+
+  it("still reaches a poster who set Stop email: that is about group mail, not someone asking about their own listing", async () => {
+    const p = await mkListing();
+    await db.update(s.user).set({ noEmail: true }).where(eq(s.user.id, p.id));
+    expect(await relayStatusFor(db, community, p.listingId)).toBe("open");
+    expect(await sendPosterMessage(db, community, msg(p.listingId))).toEqual({ ok: true, duplicate: false });
+    expect(sentInTests).toHaveLength(1);
+    expect(sentInTests[0].to).toBe(p.email);
   });
 
   it("says nothing about a listing a community account can't see: kept to students, paused, or missing", async () => {

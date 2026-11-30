@@ -342,7 +342,7 @@ export function PostForm({
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-bold">Contact email</span>
             <input name="search_reach" aria-invalid={err.contactEmail ? true : undefined} type="text" inputMode="email" className="field" placeholder={accountEmail} defaultValue={r?.contactEmail ?? accountEmail} />
-            <span className="text-xs text-ink-3">Signed-in students can email you here. Blank means your account email.</span>
+            <span className="text-xs text-ink-3">{ACCESS.audience} can email you here; anyone else can only message you through the site, from their own address. Blank means your account email.</span>
             {err.contactEmail && <span className="text-error-ink">{err.contactEmail}</span>}
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
