@@ -42,7 +42,31 @@ export const RATE_LIMITS = {
   noticeEventPerIp: { scope: "notice_event_ip", limit: 60, windowSeconds: 600 },
   /** One-off emails from the admin console, sent or failed, per admin: a stuck button or a stolen session, not a person typing. */
   adminMailPerUser: { scope: "admin_mail_user", limit: 30, windowSeconds: 3600 },
+  /** New community accounts (addresses outside the schools) from one IP. Students are never counted: their school's mailbox vouches for them. */
+  communityAccountPerIp: { scope: "community_account_ip", limit: 3, windowSeconds: 86_400 },
+  /** New community accounts across the whole site, subject "all": a ceiling on a sign-up flood. */
+  communityAccountGlobal: { scope: "community_account_all", limit: 20, windowSeconds: 3600 },
+  /** Relay messages one community account sends, to anyone. */
+  posterMessagePerSender: { scope: "poster_message_sender", limit: 5, windowSeconds: 86_400 },
+  /** Relay messages one community account sends about one listing (subject "senderId:listingId"). */
+  posterMessagePerSenderListing: { scope: "poster_message_sender_listing", limit: 1, windowSeconds: 86_400 },
+  /** Relay messages one listing receives from every sender together: the poster's inbox, protected. */
+  posterMessagePerListing: { scope: "poster_message_listing", limit: 10, windowSeconds: 86_400 },
 } as const satisfies Record<string, RateLimitRule>;
+
+/**
+ * The network an address belongs to, for limits a person could dodge by
+ * changing address: IPv4 as is, IPv6 by its /64 (one connection gets a whole
+ * /64). "::" is expanded first, so "2001:db8::1" and "2001:db8:0:0:5::" agree.
+ */
+export function networkOf(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.toLowerCase().split("%")[0].split("::");
+  const h = head ? head.split(":") : [];
+  const t = ip.includes("::") ? (tail ? tail.split(":") : []) : [];
+  const full = ip.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return `${full.slice(0, 4).map((p) => p.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
 
 export function rateLimitKey(scope: string, subject: string): string {
   return `${scope}:${createHash("sha256").update(subject).digest("hex").slice(0, 32)}`;

@@ -1,12 +1,15 @@
 /**
- * How the admin's metrics split viewers. Today that is what the activity log
- * can tell apart: signed out vs signed in. Phase 31 (community accounts)
- * turns it into anonymous / community / student; it changes this list and
- * segmentSql() in src/server/data/viewer-segment.ts, and nothing else.
+ * How the admin's metrics split viewers: by the tier the activity log records
+ * (listing_events.viewer_tier, phase 31). Anonymous and community viewers both
+ * see the public board, so they are the light and dark step of one hue;
+ * students, who see everything and can contact posters, are the other hue.
+ * Change this list and segmentSql() in src/server/data/viewer-segment.ts,
+ * nothing else.
  */
 export const VIEWER_SEGMENTS = [
-  { key: "signed_out", label: "Signed out", color: "var(--color-chart-lake)" },
-  { key: "signed_in", label: "Signed in", color: "var(--color-chart-maple)" },
+  { key: "anonymous", label: "Signed out", color: "var(--color-chart-lake-soft)" },
+  { key: "community", label: "Community", color: "var(--color-chart-lake)" },
+  { key: "student", label: "Students", color: "var(--color-chart-maple)" },
 ] as const;
 
 export type ViewerSegment = (typeof VIEWER_SEGMENTS)[number]["key"];

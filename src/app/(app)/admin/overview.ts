@@ -30,7 +30,7 @@ export interface OverviewView {
   query: string;
 }
 
-/** A day's contact rate needs this many signed-in views, or one person's tap is a 50% day. */
+/** A day's contact rate needs this many student views, or one person's tap is a 50% day. */
 const RATE_MIN_VIEWS = 5;
 const pct = (contacts: number, views: number) => (views >= RATE_MIN_VIEWS ? Math.min(100, Math.round((contacts / views) * 100)) : null);
 
@@ -41,10 +41,10 @@ const pct = (contacts: number, views: number) => (views >= RATE_MIN_VIEWS ? Math
  * 7-day average over the bars, and the card's sparkline (trailing 7-day
  * totals, with contacts counted once per person and listing across each
  * window by the query). New listings per day are counted here from the
- * listings' own dates; the contact rate is contacts over signed-in views,
+ * listings' own dates; the contact rate is contacts over student views,
  * per bar and, for the line, over the 7 days together. Views are split by
- * whatever VIEWER_SEGMENTS lists; the contact rate and the funnel are about
- * signed-in and signed-out by name.
+ * whatever VIEWER_SEGMENTS lists; the contact rate and the funnel name
+ * signed-out, community and student views (only students see contact details).
  */
 export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<OverviewView> {
   const asked = trendRange(r);
@@ -66,12 +66,13 @@ export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<Overvi
     { contacts: series.map((d) => d.contactsWindow) },
   );
 
-  const out = o.views.signed_out;
-  const signedIn = o.views.signed_in;
+  const out = o.views.anonymous;
+  const community = o.views.community;
+  const student = o.views.student;
   const views = sumOf(SEGMENT_KEYS.map((k) => o.views[k].cur));
   const viewsPrev = r.prev ? sumOf(SEGMENT_KEYS.map((k) => o.views[k].prev ?? 0)) : null;
-  const rate = share(o.contacts.cur, o.signedInViewers.cur);
-  const ratePrev = o.contacts.prev === null || o.signedInViewers.prev === null ? null : share(o.contacts.prev, o.signedInViewers.prev);
+  const rate = share(o.contacts.cur, o.studentViewers.cur);
+  const ratePrev = o.contacts.prev === null || o.studentViewers.prev === null ? null : share(o.contacts.prev, o.studentViewers.prev);
 
   const kpis: Kpi[] = [
     {
@@ -103,18 +104,18 @@ export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<Overvi
       key: "rate",
       label: "View → contact",
       value: rate === null ? "—" : `${Math.round(rate)}%`,
-      chip: rateChip(rate, ratePrev, o.signedInViewers.prev),
-      tip: `${num(o.contacts.cur)} of ${num(o.signedInViewers.cur)} signed-in viewers got in touch. Signed-out visitors can't, so they aren't in it. The chart divides by signed-in views.`,
-      series: t.spark.contacts.map((c, i) => (t.spark.signed_in[i] > 0 ? Math.min(100, Math.round((c / t.spark.signed_in[i]) * 100)) : null)),
-      bars: t.bars.contacts.map((c, i) => pct(c, t.bars.signed_in[i])),
-      avg: t.totals ? t.totals.contacts.map((c, i) => pct(c, t.totals!.signed_in[i])) : null,
+      chip: rateChip(rate, ratePrev, o.studentViewers.prev),
+      tip: `${num(o.contacts.cur)} of ${num(o.studentViewers.cur)} student viewers got in touch. Signed-out visitors and community accounts can't see contact details, so they aren't in it (community messages are on Messages). The chart divides by student views.`,
+      series: t.spark.contacts.map((c, i) => (t.spark.student[i] > 0 ? Math.min(100, Math.round((c / t.spark.student[i]) * 100)) : null)),
+      bars: t.bars.contacts.map((c, i) => pct(c, t.bars.student[i])),
+      avg: t.totals ? t.totals.contacts.map((c, i) => pct(c, t.totals!.student[i])) : null,
       noun: ["got in touch", "got in touch"],
-      gap: `under ${RATE_MIN_VIEWS} signed-in views`,
+      gap: `under ${RATE_MIN_VIEWS} student views`,
       extra: [
         { label: "got in touch", values: t.bars.contacts },
-        { label: "signed-in views", values: t.bars.signed_in },
+        { label: "student views", values: t.bars.student },
       ],
-      seriesNote: `A bar is drawn only with ${RATE_MIN_VIEWS} or more signed-in views (a stub on the axis is a real 0%); the line is the 7 days' contacts over their signed-in views. Both divide by signed-in views (people-days), the card by signed-in viewers, so they can differ.`,
+      seriesNote: `A bar is drawn only with ${RATE_MIN_VIEWS} or more student views (a stub on the axis is a real 0%); the line is the 7 days' contacts over their student views. Both divide by student views (people-days), the card by student viewers, so they can differ.`,
       unit: "percent",
     },
     {
@@ -145,7 +146,7 @@ export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<Overvi
         stats: [
           stat("On the board", o.board.open, { tip: "Open, visible, with a photo, right now." }),
           stat("Public", o.board.public, { tip: "Also on the signed-out board (needs its approximate area)." }),
-          stat("Students only", o.board.studentsOnly, { tip: "Kept to signed-in students by the admin." }),
+          stat("Students only", o.board.studentsOnly, { tip: "Kept to students by the admin: off the public board for signed-out visitors and community accounts." }),
         ],
       },
       {
@@ -168,7 +169,8 @@ export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<Overvi
     funnel: [
       { label: "Views, signed out", n: out.cur, tip: "People-days" },
       { label: "New accounts", n: o.newAccounts.cur, tip: "Not migrated, not the admin" },
-      { label: "Views, signed in", n: signedIn.cur, tip: "People-days" },
+      { label: "Views, community", n: community.cur, tip: "People-days. They can message posters through the site (Messages), not contact them directly." },
+      { label: "Views, students", n: student.cur, tip: "People-days" },
       { label: "Got in touch", n: o.contacts.cur, tip: "A person per listing" },
       { label: "Filled through us", n: o.outcomes.throughSite.cur, tip: "Posters' answers" },
     ],

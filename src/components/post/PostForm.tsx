@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { preconnect } from "react-dom";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { LIMITS } from "@/config/site";
+import { LIMITS, ACCESS } from "@/config/site";
 import { amenityField, formToListingInput, utilityField, validateListingInput } from "@/lib/listing-input";
 import { SIGNED_OUT_SEE } from "@/lib/visibility";
 import { previewPerRoom, priceLines } from "@/lib/price";
@@ -355,9 +355,9 @@ export function PostForm({
         </div>
       </fieldset>
 
-      {/* Who sees it: every listing is public, unless the admin has kept it to signed-in students (My post says so). */}
+      {/* Who sees it: every listing is public, unless the admin has kept it to students (My post says so). */}
       {(!r || !r.signedInOnly) && (
-        <p className="text-sm text-ink-2">Anyone can find your listing without signing in. They see the {SIGNED_OUT_SEE}; signed-in students see everything.</p>
+        <p className="text-sm text-ink-2">Anyone can find your listing without signing in. They see the {SIGNED_OUT_SEE}; {ACCESS.audience} see everything.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-3">

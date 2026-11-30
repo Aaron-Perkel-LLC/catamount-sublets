@@ -3,9 +3,9 @@ import type { Db } from "@/db";
 import * as s from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { parseListingQuery } from "@/lib/listing-filters";
-import { browseListings, filterBounds, newBoardListings } from "./listings";
+import { browseListings, filterBounds } from "./listings";
 import { setListingVisibility } from "./my-listing";
-import { publicBoardListings } from "./public-listings";
+import { newBoardListings, publicBoardListings } from "./public-listings";
 import { setListingSemesters } from "./semesters";
 
 /**
@@ -51,7 +51,7 @@ afterAll(() => close());
 const signedIn = async (p: Record<string, string> = {}) => (await browseListings(db, parseListingQuery(p), viewer)).listings.map((l) => l.id);
 const signedOut = async (p: Record<string, string> = {}) => (await publicBoardListings(db, parseListingQuery(p))).listings.map((l) => l.id);
 const digest = async (p: Record<string, string> = {}) =>
-  (await newBoardListings(db, parseListingQuery(p), { recipientId: viewer, since, until: new Date(Date.now() + 60_000) })).map((l) => l.id);
+  (await newBoardListings(db, parseListingQuery(p), { audience: "full", recipientId: viewer, since, until: new Date(Date.now() + 60_000) })).map((l) => l.id);
 
 describe.each([
   ["signed in", signedIn],
@@ -82,8 +82,8 @@ describe("sorting and bounds", () => {
   });
 
   it("sets the price slider from per-room prices", async () => {
-    expect(await filterBounds(db)).toMatchObject({ minPrice: 700, maxPrice: 1100 });
-    expect(await filterBounds(db, "signed-out")).toMatchObject({ minPrice: 700, maxPrice: 1100 });
+    expect(await filterBounds(db, "full")).toMatchObject({ minPrice: 700, maxPrice: 1100 });
+    expect(await filterBounds(db, "public")).toMatchObject({ minPrice: 700, maxPrice: 1100 });
   });
 
   it("carries the price as typed, the per-room price, the basis and the chip, signed in and out", async () => {

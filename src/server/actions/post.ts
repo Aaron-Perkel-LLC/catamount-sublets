@@ -11,6 +11,7 @@ import {
   deleteListingFor,
   photoOpFor,
   saveListingFor,
+  setOutsideMessagesFor,
   setStatusFor,
   type AttachResult,
   type PhotosResult,
@@ -35,6 +36,14 @@ export async function setMyListingStatus(status: ListingStatus): Promise<{ ok: b
   const user = await requireUserOrThrow();
   const result = await setStatusFor(await getDb(), user, status);
   if (result.ok) revalidate();
+  return result;
+}
+
+/** "Messages from people outside the schools" from My post: the relay switch. */
+export async function setMyOutsideMessages(accepts: boolean): Promise<{ ok: boolean; error?: string }> {
+  const user = await requireUserOrThrow();
+  const result = await setOutsideMessagesFor(await getDb(), user, accepts);
+  if (result.ok) revalidatePath("/post");
   return result;
 }
 

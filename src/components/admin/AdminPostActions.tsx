@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { ACCESS } from "@/config/site";
 import { LISTING_STATUSES, LISTING_STATUS_VALUES, type ListingStatus } from "@/lib/options";
 import { adminDeleteListing, adminSetListingStatus, adminSetListingVisibility } from "@/server/actions/admin";
 import type { ListingDto } from "@/server/data/listings";
@@ -102,7 +103,7 @@ export function AdminPostActions({ listing, close }: { listing: ListingDto; clos
             }}
           >
             <option value="everyone">Everyone</option>
-            <option value="signed-in">Signed-in only</option>
+            <option value="signed-in">{ACCESS.schools} students only</option>
           </select>
         </label>
       </div>

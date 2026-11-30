@@ -59,10 +59,10 @@ export function RequestsTab({ requests }: { requests: RequestsDto }) {
       else setNote(r.error);
     });
 
-  const run = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) =>
+  const run = <T,>(fn: () => Promise<{ ok: true; data?: T } | { ok: false; error: string }>, done: string | ((data: T) => string)) =>
     start(async () => {
       const r = await fn();
-      setNote(r.ok ? done : r.error);
+      setNote(r.ok ? (typeof done === "string" ? done : done(r.data as T)) : r.error);
       router.refresh();
     });
 
@@ -127,7 +127,10 @@ export function RequestsTab({ requests }: { requests: RequestsDto }) {
                       type="button"
                       className={BTN}
                       disabled={pending}
-                      onClick={() => confirm(`Let ${r.email} sign in?`) && run(() => adminApproveAccessRequest(r.id), `Approved. ${r.email} can sign in now; reply to their request email to tell them.`)}
+                      onClick={() =>
+                        confirm(`Make ${r.email} a student? They can post and see every listing in full.`) &&
+                        run(() => adminApproveAccessRequest(r.id), `Approved. ${r.email} is a student now (an existing account was switched over); reply to their request email to tell them.`)
+                      }
                     >
                       Approve
                     </button>
@@ -135,7 +138,7 @@ export function RequestsTab({ requests }: { requests: RequestsDto }) {
                       Dismiss
                     </button>
                   </div>
-                  {r.kind === "school" && <p className={LABEL}>Approve lets this one address in. Opening a whole school is a code change.</p>}
+                  {r.kind === "school" && <p className={LABEL}>Approve makes this one address a student. Opening a whole school is a code change (SCHOOLS in site config).</p>}
                 </Card>
               </li>
             ))}
@@ -161,7 +164,16 @@ export function RequestsTab({ requests }: { requests: RequestsDto }) {
                     type="button"
                     className={BTN_DANGER}
                     disabled={pending}
-                    onClick={() => confirm(`Remove ${email}? They won't be able to sign in again.`) && run(() => adminRevokeApprovedEmail(email), `Removed ${email}.`)}
+                    onClick={() =>
+                      confirm(`Remove ${email}? They can still sign in, as a community account: the public board and messages to posters, no posting. Ban them in People to cut them off.`) &&
+                      run(
+                        () => adminRevokeApprovedEmail(email),
+                        (r) =>
+                          r.keptStudent
+                            ? `Removed ${email}. They have a listing, so they stay a student until it's gone.`
+                            : `Removed ${email}. Any account with it is a community account now, signed out.`,
+                      )
+                    }
                   >
                     Remove
                   </button>

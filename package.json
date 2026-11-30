@@ -25,7 +25,9 @@
     "clear-rate-limits": "node --env-file-if-exists=.env.local --import tsx scripts/admin/clear-rate-limits.ts",
     "welcome-batches": "node --env-file-if-exists=.env.local --import tsx scripts/admin/welcome-batches.ts",
     "send-survey": "node --env-file-if-exists=.env.local --import tsx scripts/admin/send-survey.ts",
-    "survey-export": "node --env-file-if-exists=.env.local --import tsx scripts/admin/survey-export.ts"
+    "survey-export": "node --env-file-if-exists=.env.local --import tsx scripts/admin/survey-export.ts",
+    "backfill-tiers": "node --env-file-if-exists=.env.local --import tsx scripts/admin/backfill-tiers.ts",
+    "update:disposable-domains": "node --import tsx scripts/admin/update-disposable-domains.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
