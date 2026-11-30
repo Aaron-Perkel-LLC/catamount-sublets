@@ -100,7 +100,7 @@ interface PhotonFeature {
   };
 }
 
-/** Photon's feature → the shape the combobox shows and stores. */
+/** Photon's feature → the shape the combobox shows; short_name is what it stores. */
 function photonHit(f: PhotonFeature): GeocodeHit | null {
   const p = f.properties ?? {};
   const [lon, lat] = f.geometry?.coordinates ?? [];

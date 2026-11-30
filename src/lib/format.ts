@@ -1,7 +1,9 @@
 /**
- * Display formatting. Addresses are stored exactly as the geocoder returned
- * them (the raw string is what a future re-geocode would match against);
- * these helpers only change what is rendered.
+ * Formatting. Addresses are stored short ("62 King Street, Burlington"): the
+ * form stores the geocoder's short name, and formatAddress() is both how an
+ * older long geocoder string is shown and how the one-off backfill shortened
+ * the stored ones (src/server/data/address-backfill.ts). The pin (lat/lon),
+ * never the text, is the location.
  */
 
 const US_STATES: Record<string, string> = {
@@ -16,39 +18,89 @@ const US_STATES: Record<string, string> = {
   Washington: "WA", "West Virginia": "WV", Wisconsin: "WI", Wyoming: "WY", "District of Columbia": "DC",
 };
 
-const STATE_WORDS = new Set<string>();
+/** A state's name or abbreviation, lower-cased → its abbreviation. */
+const STATE_ABBR = new Map<string, string>();
 for (const [name, abbr] of Object.entries(US_STATES)) {
-  STATE_WORDS.add(name.toLowerCase());
-  STATE_WORDS.add(abbr.toLowerCase());
+  STATE_ABBR.set(name.toLowerCase(), abbr);
+  STATE_ABBR.set(abbr.toLowerCase(), abbr);
+}
+// Towns inside the posting radius that share a state's name (Georgia and Washington, Vermont). Written out,
+// they are always the town here: a listing cannot be in either state.
+const TOWNS_NAMED_LIKE_STATES = new Set(["georgia", "washington"]);
+
+// Counties a geocoder may name without the word ("Chittenden"). These three are not also towns within the
+// posting radius, so the name in an address's tail can only be the county.
+const COUNTIES_ONLY = new Set(["chittenden", "lamoille", "caledonia"]);
+// These are towns too (Vermont's other counties, and New York's Clinton), so one is the county only when
+// the town of the same name comes right before it ("Main Street, Franklin, Franklin, Vermont").
+const COUNTIES_ALSO_TOWNS = new Set([
+  "addison", "bennington", "clinton", "essex", "franklin", "grand isle", "orange", "orleans", "rutland", "washington", "windham", "windsor",
+]);
+
+/** "Vermont", "VT", or either with a ZIP in the same segment ("NY 12901") → the state's abbreviation. */
+function stateOf(segment: string): string | null {
+  const name = segment.replace(/\s+\d{5}(-\d{4})?$/, "").toLowerCase();
+  return TOWNS_NAMED_LIKE_STATES.has(name) ? null : (STATE_ABBR.get(name) ?? null);
 }
 
-/**
- * Trim the administrative tail off a geocoded address: the country, a US ZIP,
- * the state and any "… County" — trailing segments only, so a street called
- * "County Road" survives. A bare leading house number ("62, King Street") is
- * joined to the street.
- */
-export function formatAddress(address: string | null | undefined): string {
-  const trimmed = (address ?? "").trim();
-  if (trimmed === "") return "";
-  const parts = trimmed.split(",").map((p) => p.trim());
+/** The address's comma segments without the administrative tail, and the state that tail named (if any). */
+function stripTail(address: string): { parts: string[]; state: string | null } {
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
+  let state: string | null = null;
+  let namedCounty = false;
   while (parts.length > 1) {
     const last = parts[parts.length - 1];
     const isCountry = /^(united states|usa)$/i.test(last);
     const isZip = /^\d{5}(-\d{4})?$/.test(last);
-    const isState = STATE_WORDS.has(last.toLowerCase());
+    const named = stateOf(last);
     const isCounty = /\bCounty$/i.test(last);
-    if (isCountry || isZip || isState || isCounty) {
-      parts.pop();
-      continue;
-    }
-    break;
+    if (!(isCountry || isZip || named !== null || isCounty)) break;
+    state ??= named;
+    if (isCounty) namedCounty = true;
+    parts.pop();
   }
-  if (parts.length > 1 && /^\d+[a-zA-Z]?$/.test(parts[0])) {
+  // A county named bare, as Photon does ("Maple Street, Burlington, Chittenden, Vermont, …"): dropped only
+  // where a state followed it, no "… County" was already named, and a street and a town are left. A name
+  // that is also a town stays unless the town itself precedes it; an extra county is harmless, a lost town is not.
+  if (state !== null && !namedCounty && parts.length >= 3) {
+    const last = parts[parts.length - 1].toLowerCase();
+    const repeatsTown = last === parts[parts.length - 2].toLowerCase();
+    if (COUNTIES_ONLY.has(last) || (COUNTIES_ALSO_TOWNS.has(last) && repeatsTown)) parts.pop();
+  }
+  return { parts, state };
+}
+
+/**
+ * The short form of an address: the administrative tail trimmed off (the
+ * country, a US ZIP, the state, any "… County" and a bare county before the
+ * state) — trailing segments only, so a street called "County Road" survives.
+ * A bare leading house number ("62, King Street") is joined to the street
+ * (not to another number: "3, 62 King St" is somebody's own wording).
+ * Shortening a short address changes nothing.
+ */
+export function formatAddress(address: string | null | undefined): string {
+  const trimmed = (address ?? "").trim();
+  if (trimmed === "") return "";
+  const { parts } = stripTail(trimmed);
+  if (parts.length === 0) return trimmed; // nothing but commas
+  if (parts.length > 1 && /^\d+[a-zA-Z]?$/.test(parts[0]) && /^[^\d\s]/.test(parts[1])) {
     const number = parts.shift()!;
     parts[0] = `${number} ${parts[0]}`;
   }
   return parts.join(", ");
+}
+
+/** The state an address names in its tail, as an abbreviation ("VT", "NY"); null when it names none. */
+export function addressState(address: string | null | undefined): string | null {
+  return stripTail((address ?? "").trim()).state;
+}
+
+/** Text as compared when deciding whether an edit changed anything: trimmed, whitespace collapsed, case ignored. */
+export function comparable(text: string): string {
+  return text.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 /** A geocoder result's structured address, as Nominatim and Photon shape it. */
@@ -80,17 +132,16 @@ export function shortAddressFromDetails(displayName: string, a: GeocodeAddress |
 }
 
 /**
- * Links to the place in Google Maps and Apple Maps. When the stored address
- * names no state and the point is in Vermont's longitude band, ", VT" is
- * added so a street name shared with other towns resolves locally.
+ * Links to the place in Google Maps and Apple Maps, by the pin. A stored
+ * address is short and names no state, so its text alone could resolve to
+ * the same street in another town (a Plattsburgh listing must not open in
+ * Vermont); the coordinates cannot. Apple shows the address as the pin's label.
  */
 export function listingMapLinks(address: string, lat: number, lon: number): { google: string; apple: string } {
-  const parts = address.split(",").map((p) => p.trim().toLowerCase());
-  const hasState = parts.some((p) => STATE_WORDS.has(p));
-  const query = !hasState && lon > -73.35 && lat < 45.0 ? `${address}, VT` : address;
+  const at = `${lat},${lon}`;
   return {
-    google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
-    apple: `https://maps.apple.com/?q=${encodeURIComponent(query)}&ll=${lat},${lon}`,
+    google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(at)}`,
+    apple: `https://maps.apple.com/?ll=${at}&q=${encodeURIComponent(formatAddress(address))}`,
   };
 }
 

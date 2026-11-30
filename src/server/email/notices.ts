@@ -2,7 +2,7 @@ import { ADMIN_INBOX, SITE } from "@/config/site";
 import type { DbOrTx } from "@/db";
 import { appUrl } from "@/env";
 import { milesBetween } from "@/lib/distance";
-import { formatMoney } from "@/lib/format";
+import { comparable, formatAddress, formatMoney } from "@/lib/format";
 import { priceLines } from "@/lib/price";
 import { AMENITIES, AMENITY_KEYS, type PriceBasis, ROOMMATE_GENDER_OPTIONS, ROOMMATE_PREFERENCE_OPTIONS, UTILITY_OPTIONS, type ListingStatus } from "@/lib/options";
 import { amenityField } from "@/lib/listing-input";
@@ -15,7 +15,9 @@ import { sendMail } from "./send";
  * Admin notices: one email per change a poster makes, carrying the listing.
  * A new listing lists every field; an edit lists only what changed, before
  * and after; a status change or a delete says what the listing was. A save
- * that changes nothing sends nothing.
+ * that changes nothing sends nothing, and neither does one whose only
+ * differences are cosmetic: capitals, spacing, or an address in its long
+ * geocoder form against the same address short.
  */
 
 export interface Snapshot {
@@ -83,13 +85,21 @@ function subjectFor(s: Snapshot, what: string): string {
   return `${s.ownerName ?? s.ownerEmail} · ${what}: ${line(s)}`;
 }
 
-/** Fields that differ, as rows with before and after; the pin as a distance. */
+/** A field's value as compared: case and whitespace ignored, and an address in its short form. */
+function compared(key: string, value: string): string {
+  return comparable(key === "address" ? formatAddress(value) : value);
+}
+
+/**
+ * Fields that differ, as rows with before and after (the values as stored);
+ * the pin as a distance. A field that differs only cosmetically is left out.
+ */
 export function noticeChanges(before: Snapshot, after: Snapshot): NoticeRow[] {
   const rows: NoticeRow[] = [];
   const beforeMap = new Map(before.fields.map((f) => [f.key, f]));
   for (const f of after.fields) {
     const b = beforeMap.get(f.key);
-    if (!b || b.value === f.value) continue;
+    if (!b || compared(f.key, b.value) === compared(f.key, f.value)) continue;
     if (f.key === "pin") {
       const miles = milesBetween(before.lat, before.lon, after.lat, after.lon);
       if (miles < 0.01) continue;

@@ -168,3 +168,59 @@ describe("the listing lifecycle", () => {
     expect(await db.select().from(s.listings)).toHaveLength(0);
   });
 });
+
+describe("an edit and its notice", () => {
+  // An older listing: the geocoder's long display name, stored as it came.
+  const LONG = "Maple Street, Burlington, Chittenden, Vermont, 05401, United States";
+  const stored = { ...base, search_place: LONG, lat: "44.4801", lon: "-73.2001" };
+  const row = async () => (await db.select().from(s.listings).where(eq(s.listings.userId, other.id)))[0];
+
+  it("saving with the long-form address untouched changes nothing and sends nothing", async () => {
+    expect(await saveListingFor(db, other, form(stored))).toMatchObject({ ok: true, created: true });
+    const before = await row();
+    expect(before.address).toBe(LONG);
+    const sent = sentInTests.length;
+
+    expect(await saveListingFor(db, other, form(stored))).toMatchObject({ ok: true });
+    const after = await row();
+    expect(after.address).toBe(LONG); // byte for byte
+    expect({ ...after, updatedAt: null }).toEqual({ ...before, updatedAt: null });
+    expect(sentInTests.length).toBe(sent);
+  });
+
+  it("sends nothing for capitals and spacing alone", async () => {
+    const sent = sentInTests.length;
+    expect(await saveListingFor(db, other, form({ ...stored, description: "sunny   ROOM." }))).toMatchObject({ ok: true });
+    expect((await row()).description).toBe("sunny   ROOM."); // saved all the same
+    expect(sentInTests.length).toBe(sent);
+  });
+
+  it("sends nothing when the address only goes from its long form to its short one", async () => {
+    const sent = sentInTests.length;
+    expect(await saveListingFor(db, other, form({ ...stored, search_place: "Maple Street, Burlington" }))).toMatchObject({ ok: true });
+    expect((await row()).address).toBe("Maple Street, Burlington");
+    expect(sentInTests.length).toBe(sent);
+    // And back to a long form, in other capitals and spacing: still the same address.
+    expect(await saveListingFor(db, other, form({ ...stored, search_place: "maple street,  Burlington, Chittenden County, Vermont, 05401, United States" }))).toMatchObject({ ok: true });
+    expect(sentInTests.length).toBe(sent);
+    expect(await saveListingFor(db, other, form(stored))).toMatchObject({ ok: true });
+    expect(sentInTests.length).toBe(sent);
+  });
+
+  it("still reports a real address edit, with the values as stored", async () => {
+    const sent = sentInTests.length;
+    // A house number added, the pin where it was.
+    expect(await saveListingFor(db, other, form({ ...stored, search_place: "14 Maple Street, Burlington" }))).toMatchObject({ ok: true });
+    expect(sentInTests.length).toBe(sent + 1);
+    expect(sentInTests.at(-1)?.subject).toMatch(/Listing edited \(address\): /);
+    expect(sentInTests.at(-1)?.text).toContain(LONG);
+    expect(sentInTests.at(-1)?.text).toContain("14 Maple Street, Burlington");
+    // The same address written long ("14, Maple Street, …") is not a second edit.
+    expect(await saveListingFor(db, other, form({ ...stored, search_place: "14, Maple Street, Burlington, Chittenden County, Vermont, 05401, United States" }))).toMatchObject({ ok: true });
+    expect(sentInTests.length).toBe(sent + 1);
+    // A move across town is an address and a pin.
+    expect(await saveListingFor(db, other, form({ ...stored, search_place: "62 King Street, Burlington", lat: "44.4762", lon: "-73.2106" }))).toMatchObject({ ok: true });
+    expect(sentInTests.length).toBe(sent + 2);
+    expect(sentInTests.at(-1)?.subject).toMatch(/Listing edited \(address, map pin\): /);
+  });
+});

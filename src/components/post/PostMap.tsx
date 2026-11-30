@@ -80,6 +80,10 @@ export default function PostMap({
 
       if (la !== null && lo !== null) placePin(m, pinRef, onPinRef, lo, la);
       m.on("click", (e: MapMouseEvent) => {
+        // A tap on the pin itself is not a new place: without this the pin would jump to the tapped point
+        // (its head, above the spot) and the address would be looked up again.
+        const target = e.originalEvent.target;
+        if (target instanceof Node && pinRef.current?.getElement().contains(target)) return;
         placePin(m, pinRef, onPinRef, e.lngLat.lng, e.lngLat.lat);
         onPinRef.current(round6(e.lngLat.lat), round6(e.lngLat.lng));
       });

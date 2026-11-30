@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useId, useRef, useState } from "react";
 import type { GeocodeHit } from "@/app/api/geocode/route";
 
 export type AddressMode = "none" | "picked" | "pinned";
@@ -16,8 +16,12 @@ export interface AddressState {
  * The address field: an ARIA combobox over the geocoder. A picked suggestion
  * stays valid only while its text is unchanged; a pin placed on the map
  * stays valid whatever the text says, since the pin is the location and the
- * text is the student's label. Placing a pin fills the field by reverse
- * lookup unless the student typed the text themselves.
+ * text is the student's label. Placing or moving a pin fills the field by
+ * reverse lookup unless the student typed the text themselves. The text
+ * changes on nothing else: a stored listing opens with its address exactly as
+ * saved, and saving without touching the field or the pin writes it back
+ * unchanged. A picked suggestion is stored in its short form, the same one a
+ * pin gives ("62 King Street, Burlington").
  */
 export function AddressCombobox({
   state,
@@ -25,7 +29,7 @@ export function AddressCombobox({
   error,
 }: {
   state: AddressState;
-  onChange: (next: AddressState) => void;
+  onChange: Dispatch<SetStateAction<AddressState>>;
   error?: string;
 }) {
   const id = useId();
@@ -38,7 +42,9 @@ export function AddressCombobox({
   const [picked, setPicked] = useState<string | null>(state.mode === "picked" ? state.text : null);
   const textSource = useRef<"typed" | "auto">(state.text && state.lat === null ? "typed" : "auto");
   const seq = useRef(0);
-  const lastPin = useRef<string>("");
+  // The pin the address already belongs to. A stored listing opens with its own pin here, so only a pin
+  // placed or moved in this visit is looked up; opening My post must not rewrite the stored address.
+  const lastPin = useRef<string>(state.mode === "pinned" && state.lat !== null && state.lon !== null ? `${state.lat},${state.lon}` : "");
 
   const q = state.text.trim();
   const hits = result?.q === q ? result.hits : [];
@@ -82,11 +88,12 @@ export function AddressCombobox({
     if (state.mode !== "pinned" || state.lat === null || state.lon === null) return;
     const key = `${state.lat},${state.lon}`;
     if (key === lastPin.current) return;
-    lastPin.current = key;
-    if (textSource.current !== "auto") return;
-    const mine = ++seq.current;
+    const mine = ++seq.current; // a newer pin cancels an older pin's lookup
     const { lat, lon } = state;
     const t = setTimeout(async () => {
+      // Marked as seen only once the timer runs, so a re-render that clears it does not lose the lookup.
+      lastPin.current = key;
+      if (textSource.current !== "auto") return;
       setStatus("Looking up the address…");
       try {
         const r = await fetch(`/api/geocode?lat=${lat}&lon=${lon}`);
@@ -97,7 +104,10 @@ export function AddressCombobox({
         }
         if (!r.ok) throw new Error(String(r.status));
         const j = (await r.json()) as { short_name: string };
-        onChange({ text: j.short_name, lat, lon, mode: "pinned" });
+        // Typing (or a newer pin) since the request left wins over its answer.
+        if (mine !== seq.current) return;
+        // Only the text, and only while the pin is still the one that was asked about: an answer never moves a pin.
+        onChange((now) => (now.mode === "pinned" && now.lat === lat && now.lon === lon ? { ...now, text: j.short_name } : now));
         setStatus("Pin placed. The address filled in from the map.");
       } catch {
         if (mine === seq.current) setStatus("Couldn’t look up the address there right now. Type one in; the pin is what counts.");
@@ -109,10 +119,10 @@ export function AddressCombobox({
   const pick = (hit: GeocodeHit) => {
     seq.current++;
     textSource.current = "auto";
-    setPicked(hit.display_name);
+    setPicked(hit.short_name);
     setResult(null);
     setStatus("Address set. The pin is on the map.");
-    onChange({ text: hit.display_name, lat: hit.lat, lon: hit.lon, mode: "picked" });
+    onChange({ text: hit.short_name, lat: hit.lat, lon: hit.lon, mode: "picked" });
   };
 
   return (
@@ -139,7 +149,9 @@ export function AddressCombobox({
           value={state.text}
           required
           onChange={(e) => {
-            textSource.current = "typed";
+            // An emptied field is no longer the student's own text: the next pin fills it again.
+            textSource.current = e.target.value.trim() === "" ? "auto" : "typed";
+            seq.current++; // a reverse lookup still in flight must not overwrite what is being typed
             setDismissed(null);
             // Editing a picked address un-picks it; a pinned one keeps its pin.
             const pinned = state.mode === "pinned";
