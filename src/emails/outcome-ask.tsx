@@ -51,7 +51,7 @@ export default function OutcomeAskEmail({ name, place, semesterName, links }: Ou
     >
       <Text style={paragraph}>Hi{name ? ` ${name}` : ""},</Text>
       <Text style={paragraph}>
-        {semesterName} is wrapping up, and your listing at {place} will come down with it. Before it does: did you find someone?
+        The sublet hunt for {semesterName} is wrapping up, and your listing at {place} will come down soon. Before it does: did you find someone?
       </Text>
       <Text style={paragraph}>
         Tap your answer, then confirm it on the page; there&apos;s nothing to sign in to. Filled marks your listing as taken (you can undo that from My post); Still available
