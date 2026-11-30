@@ -16,6 +16,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-11-30",
+    title: "Adding photos on a phone",
+    body: "With an odd number of photos, the Add more tile on the post form was wider than the photos beside it and pushed the page sideways on a phone. It's now the same size as your photos, and the page stays put.",
+  },
+  {
     date: "2026-11-24",
     title: "Whole places and several rooms",
     body: "A listing can now cover more than one room, and say whether its price is per room or for the whole place. Browse, Map and your saved searches compare every listing by its price per room, so a $3,200 house of four rooms counts as $800. You can also filter by 2+, 3+ or 4+ rooms, or by no roommates.",

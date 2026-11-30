@@ -1,9 +1,8 @@
 /**
  * Formatting. Addresses are stored short ("62 King Street, Burlington"): the
- * form stores the geocoder's short name, and formatAddress() is both how an
- * older long geocoder string is shown and how the one-off backfill shortened
- * the stored ones (src/server/data/address-backfill.ts). The pin (lat/lon),
- * never the text, is the location.
+ * form stores the geocoder's short name, and formatAddress() is how an older
+ * long geocoder string is shown (a one-off backfill shortened the stored ones
+ * on 29 Nov 2026, Eastern). The pin (lat/lon), never the text, is the location.
  */
 
 const US_STATES: Record<string, string> = {
@@ -43,8 +42,8 @@ function stateOf(segment: string): string | null {
   return TOWNS_NAMED_LIKE_STATES.has(name) ? null : (STATE_ABBR.get(name) ?? null);
 }
 
-/** The address's comma segments without the administrative tail, and the state that tail named (if any). */
-function stripTail(address: string): { parts: string[]; state: string | null } {
+/** The address's comma segments without the administrative tail. */
+function stripTail(address: string): string[] {
   const parts = address
     .split(",")
     .map((p) => p.trim())
@@ -70,7 +69,7 @@ function stripTail(address: string): { parts: string[]; state: string | null } {
     const repeatsTown = last === parts[parts.length - 2].toLowerCase();
     if (COUNTIES_ONLY.has(last) || (COUNTIES_ALSO_TOWNS.has(last) && repeatsTown)) parts.pop();
   }
-  return { parts, state };
+  return parts;
 }
 
 /**
@@ -84,18 +83,13 @@ function stripTail(address: string): { parts: string[]; state: string | null } {
 export function formatAddress(address: string | null | undefined): string {
   const trimmed = (address ?? "").trim();
   if (trimmed === "") return "";
-  const { parts } = stripTail(trimmed);
+  const parts = stripTail(trimmed);
   if (parts.length === 0) return trimmed; // nothing but commas
   if (parts.length > 1 && /^\d+[a-zA-Z]?$/.test(parts[0]) && /^[^\d\s]/.test(parts[1])) {
     const number = parts.shift()!;
     parts[0] = `${number} ${parts[0]}`;
   }
   return parts.join(", ");
-}
-
-/** The state an address names in its tail, as an abbreviation ("VT", "NY"); null when it names none. */
-export function addressState(address: string | null | undefined): string | null {
-  return stripTail((address ?? "").trim()).state;
 }
 
 /** Text as compared when deciding whether an edit changed anything: trimmed, whitespace collapsed, case ignored. */

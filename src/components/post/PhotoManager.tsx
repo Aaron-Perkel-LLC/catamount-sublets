@@ -206,10 +206,12 @@ export function PhotoManager({
 
   const saved = listingId !== null;
   const count = saved ? photos.length : pending.length;
+  // No h-full on the label: beside a photo the row is taller than 4:3 (the photo's buttons sit under it), and a
+  // stretched height with aspect-[4/3] made the tile wider than its column (19 px past a 375 px phone).
   const addTile = (
     <li className={count === 0 ? "col-span-full" : ""}>
       <label
-        className={`flex h-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-line bg-cream px-3 text-center text-sm font-bold text-lake hover:border-lake ${
+        className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-line bg-cream px-3 text-center text-sm font-bold text-lake hover:border-lake ${
           count === 0 ? "py-10" : "aspect-[4/3]"
         } ${busy || room <= 0 ? "cursor-not-allowed opacity-50" : ""}`}
       >

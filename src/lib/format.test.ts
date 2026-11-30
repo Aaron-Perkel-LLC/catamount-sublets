@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressState, comparable, formatAddress, formatBytes, formatMoney, listingMapLinks, shortAddressFromDetails } from "./format";
+import { comparable, formatAddress, formatBytes, formatMoney, listingMapLinks, shortAddressFromDetails } from "./format";
 
 describe("formatAddress", () => {
   it("drops the administrative tail and joins a bare house number", () => {
@@ -54,19 +54,6 @@ describe("formatAddress as the stored short form", () => {
   it("never empties an address", () => {
     expect(formatAddress(", VT")).toBe("VT");
     expect(formatAddress(" , ")).toBe(",");
-  });
-});
-
-describe("addressState", () => {
-  it("names the state in the tail, or none", () => {
-    expect(addressState("Maple Street, Burlington, Chittenden, Vermont, 05401, United States")).toBe("VT");
-    expect(addressState("118 Colchester Avenue, Burlington, VT, 05401, USA")).toBe("VT");
-    expect(addressState("1 Main St, Plattsburgh, Clinton, New York, 12901, United States")).toBe("NY");
-    expect(addressState("1 Main St, Plattsburgh, NY 12901, USA")).toBe("NY");
-    expect(addressState("12 Ethan Allen Highway, Georgia, Vermont")).toBe("VT");
-    expect(addressState("12 Ethan Allen Highway, Georgia")).toBeNull();
-    expect(addressState("Maple Street, Burlington")).toBeNull();
-    expect(addressState(null)).toBeNull();
   });
 });
 
