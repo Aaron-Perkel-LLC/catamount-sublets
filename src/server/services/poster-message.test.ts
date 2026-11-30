@@ -226,10 +226,27 @@ describe("containsLink", () => {
     "my-deposit.zip",
     "WWW.EXAMPLE.COM",
     "ｅｖｉｌ．ｃｏｍ", // full-width, which NFKC folds to evil.com
+    // From the 30 Nov review: right after a dot, a hyphen or an @, and non-Latin or punycode top-level domains.
+    "Hi! To hold the room send the deposit at...paypal-verify.com today",
+    "go to @paypal-verify.com",
+    "pay at -paypal-verify.com",
+    "Visit..paypal-verify.com",
+    "visit secure.xn--p1ai",
+    "visit пример.рф",
+    "visit evil\u3002com",
   ])("finds %s", (text) => {
     expect(containsLink(text)).toBe(true);
   });
-  it.each(["write to me at robin@gmail.com", "call 802-555-0199", "St. John here", "I'm free Jan.15 to May", "U.S. citizen, 3.5 GPA", "the 2.5 mi walk is fine"])("lets %s through", (text) => {
+  it.each([
+    "write to me at robin@gmail.com",
+    "call 802-555-0199",
+    "St. John here",
+    "I'm free Jan.15 to May",
+    "U.S. citizen, 3.5 GPA",
+    "the 2.5 mi walk is fine",
+    "Hi!... I'm Robin, e.g. a grad student, free 9 a.m. to 5 p.m.",
+    "Я ищу комнату. Спасибо!",
+  ])("lets %s through", (text) => {
     expect(containsLink(text)).toBe(false);
   });
 });
