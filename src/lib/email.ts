@@ -38,6 +38,7 @@ export const emailAudience = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("board") }),
   z.object({ kind: z.literal("semester"), code: z.string().trim().min(1).max(40) }),
   z.object({ kind: z.literal("everyone") }),
+  z.object({ kind: z.literal("no_listing") }),
   z.object({ kind: z.literal("survey") }),
   z.object({ kind: z.literal("people"), userIds: z.array(z.string().uuid()).max(EMAIL_LIMITS.people) }),
 ]);
@@ -86,6 +87,8 @@ export function audienceLabel(a: EmailAudience, semesterNames: ReadonlyMap<strin
       return `${semesterNames.get(a.code) ?? a.code} posters`;
     case "everyone":
       return "Everyone with an account";
+    case "no_listing":
+      return "Accounts without a listing";
     case "survey":
       return "Haven't answered the survey";
     case "people":

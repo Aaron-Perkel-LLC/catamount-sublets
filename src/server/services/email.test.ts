@@ -77,6 +77,10 @@ describe("who an audience comes to", () => {
     const everyone = await email.resolveAudience(db, { kind: "everyone" });
     expect(everyone.to.map((x) => x.email).sort()).toEqual(["boss@uvm.edu", "priya@uvm.edu", "sam@uvm.edu", "seeker@uvm.edu", "taylor@uvm.edu"]);
     expect(everyone.to.find((x) => x.email === "seeker@uvm.edu")?.posted).toBe(false);
+    const noListing = await email.resolveAudience(db, { kind: "no_listing" });
+    expect(noListing.to.map((x) => [x.email, x.posted])).toEqual(everyone.to.filter((x) => !x.posted).map((x) => [x.email, false]));
+    expect(noListing.to.map((x) => x.email)).toContain("seeker@uvm.edu");
+    expect([...noListing.to, ...noListing.leftOut].every((x) => !x.posted)).toBe(true);
     expect((await email.resolveAudience(db, { kind: "people", userIds: [p.sam, p.gone, p.sam] })).to.map((x) => x.email)).toEqual(["sam@uvm.edu"]);
     expect((await email.resolveAudience(db, { kind: "people", userIds: [] })).to).toEqual([]);
     // The board needs a photo; nobody here has one.

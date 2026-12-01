@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { render } from "@react-email/components";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { SITE } from "@/config/site";
 import type { Db, DbOrTx } from "@/db";
 import { accessRequests, listingSemesters, listings, semesters, user } from "@/db/schema";
@@ -80,7 +80,7 @@ export async function resolveAudience(db: DbOrTx, audience: EmailAudience): Prom
     if (!audience.email) return { to: [], leftOut: [] };
     const rows = await db.select(PERSON).from(user).leftJoin(listings, eq(listings.userId, user.id)).where(eq(user.email, audience.email));
     all = rows.length > 0 ? rows.map(asRecipient) : [{ userId: null, email: audience.email, name: null, posted: false, banned: false, stopEmail: false }];
-  } else if ((audience.kind === "people" && audience.userIds.length === 0) || !["semester", "board", "everyone", "people"].includes(audience.kind)) {
+  } else if ((audience.kind === "people" && audience.userIds.length === 0) || !["semester", "board", "everyone", "no_listing", "people"].includes(audience.kind)) {
     all = [];
   } else {
     const rows =
@@ -92,7 +92,7 @@ export async function resolveAudience(db: DbOrTx, audience: EmailAudience): Prom
               .select(PERSON)
               .from(user)
               .leftJoin(listings, eq(listings.userId, user.id))
-              .where(audience.kind === "people" ? inArray(user.id, audience.userIds) : undefined)
+              .where(audience.kind === "people" ? inArray(user.id, audience.userIds) : audience.kind === "no_listing" ? isNull(listings.id) : undefined)
               .orderBy(asc(user.createdAt));
     all = rows.map(asRecipient);
   }
