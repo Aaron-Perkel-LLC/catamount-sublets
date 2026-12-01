@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ListingViewProvider, useListingView, type Viewer } from "@/components/listings/listing-view";
+import { LinkPending } from "@/components/LinkPending";
 import { ADMIN_NAV, type AdminNavGroup, type AdminNavItem, navItemFor } from "@/lib/admin-nav";
 import { resolveRange } from "@/lib/admin-range";
 import { dayLabel } from "@/lib/chart";
@@ -162,10 +163,11 @@ function GroupTabs({ current, href, badge, caption }: NavProps & { current: { gr
               key={g.id}
               href={href(g.items[0].href)}
               aria-current={on ? (current?.item.id === g.items[0].id ? "page" : "true") : undefined}
-              className={`inline-flex h-11 items-center gap-1.5 border-b-2 text-[13px] whitespace-nowrap md:h-10 ${on ? "border-lake font-bold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}
+              className={`relative inline-flex h-11 items-center gap-1.5 border-b-2 text-[13px] whitespace-nowrap md:h-10 ${on ? "border-lake font-bold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}
             >
               {g.label}
               <CountBadge n={g.items.reduce((t, i) => t + badge(i), 0)} label="waiting" />
+              <LinkPending className="inset-x-0 -bottom-0.5 h-0.5 text-lake/50" />
             </Link>
           );
         })}
@@ -187,10 +189,11 @@ function SectionPills({ group, current, href, badge }: NavProps & { group: Admin
               <Link
                 href={href(i.href)}
                 aria-current={on ? "page" : undefined}
-                className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[13px] whitespace-nowrap md:h-7 ${on ? "bg-paper font-bold text-ink shadow-[0_1px_2px_rgb(28_35_40/0.1)]" : "text-ink-2 hover:bg-line-light hover:text-ink"}`}
+                className={`relative inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[13px] whitespace-nowrap md:h-7 ${on ? "bg-paper font-bold text-ink shadow-[0_1px_2px_rgb(28_35_40/0.1)]" : "text-ink-2 hover:bg-line-light hover:text-ink"}`}
               >
                 {i.label}
                 <CountBadge n={badge(i)} label="waiting" />
+                <LinkPending className="inset-x-3 bottom-1 h-0.5 rounded-full text-lake/50" />
               </Link>
             </li>
           );

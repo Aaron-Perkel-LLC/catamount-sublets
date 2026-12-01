@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { LinkPending } from "@/components/LinkPending";
 import { filterSearchParams, parseListingQuery, withQuery } from "@/lib/listing-filters";
 import { isCurrent } from "@/lib/nav";
 
@@ -37,6 +38,9 @@ const barLink = (current: boolean) =>
     current ? "text-lake after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-maple" : ""
   }`;
 
+/** Where a bar link's current mark goes, fainter, while its page is on the way. */
+const BAR_PENDING = "inset-x-2.5 bottom-0 h-[3px] rounded-t-full text-maple/50";
+
 /** The desktop bar (769 px and up, the legacy breakpoint). */
 export function NavLinks({ isAdmin, hasListing }: { isAdmin: boolean; hasListing: boolean }) {
   const items = useNavItems({ isAdmin, hasListing });
@@ -45,6 +49,7 @@ export function NavLinks({ isAdmin, hasListing }: { isAdmin: boolean; hasListing
       {items.map((i) => (
         <Link key={i.label} href={i.href} aria-current={i.current ? "page" : undefined} className={barLink(i.current)}>
           {i.label}
+          <LinkPending className={BAR_PENDING} />
         </Link>
       ))}
     </div>
@@ -57,6 +62,7 @@ export function AccountLink() {
   return (
     <Link href="/account" aria-current={current ? "page" : undefined} className={`shrink-0 self-stretch font-bold text-ink-2 ${barLink(current)}`}>
       Account
+      <LinkPending className={BAR_PENDING} />
     </Link>
   );
 }

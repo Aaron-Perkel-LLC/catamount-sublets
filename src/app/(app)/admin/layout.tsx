@@ -4,7 +4,7 @@ import { SITE } from "@/config/site";
 import { getDb } from "@/db";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { getSessionUser } from "@/server/auth";
-import { listPendingAccessRequests } from "@/server/data/access-requests";
+import { countPendingAccessRequests } from "@/server/data/access-requests";
 
 export const metadata: Metadata = { title: `Admin · ${SITE.name}` };
 /** The admin's email (sent after its Server Action answers) and the "still available?" email run under this page tree and pace themselves under a second per person; this covers several hundred. */
@@ -21,7 +21,7 @@ export const maxDuration = 800;
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const me = await getSessionUser();
   if (me?.role !== "admin") return children;
-  const waiting = (await listPendingAccessRequests(await getDb())).length;
+  const waiting = await countPendingAccessRequests(await getDb());
   return (
     <AdminShell viewer={{ signature: me.name && me.name !== me.email.split("@")[0] ? me.name : null, isAdmin: true }} waiting={waiting}>
       {children}

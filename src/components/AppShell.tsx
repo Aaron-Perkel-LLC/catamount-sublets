@@ -32,22 +32,34 @@ import { holidaySeason } from "@/lib/season";
  */
 export async function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {
   const db = await getDb();
+  // Every signed-in page waits for these, so they go to the database together, not one after another.
+  // The notice needs to know whether the person has a listing, so it starts as soon as that answer is in.
+  const hasListing = db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(eq(listings.userId, user.id))
+    .limit(1)
+    .then((rows) => rows.length > 0);
+  const [names, listed, announcement, notice] = await Promise.all([
+    getNames(db, user.id),
+    hasListing,
+    getSetting(db, "announcement"),
+    // Only a notice whose audience takes this person in is ever sent (rendered here, on the server).
+    hasListing
+      .then((has) => noticeFor(db, { kind: "signed-in", userId: user.id, hasListing: has }))
+      .catch((e: unknown) => {
+        log.error("notice.lookup_failed", e); // best effort: a broken popup never takes the page down
+        return null;
+      }),
+  ]);
   // Everyone has a first and last name on file before they do anything else (8 Oct 2026).
-  const names = await getNames(db, user.id);
   if (!names.complete) {
     const here = (await headers()).get("x-pathname") ?? "/browse";
     redirect(`/welcome?next=${encodeURIComponent(here)}`);
   }
-  const [mine] = await db.select({ id: listings.id }).from(listings).where(eq(listings.userId, user.id)).limit(1);
-  const announcement = await getSetting(db, "announcement");
   // On the server, in Eastern time (src/lib/dates.ts): nothing for the browser to compute differently.
   const greeting = easternGreeting(new Date(), names.first);
   const holiday = holidaySeason();
-  // Only a notice whose audience takes this person in is ever sent (rendered here, on the server).
-  const notice = await noticeFor(db, { kind: "signed-in", userId: user.id, hasListing: Boolean(mine) }).catch((e: unknown) => {
-    log.error("notice.lookup_failed", e); // best effort: a broken popup never takes the page down
-    return null;
-  });
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -57,7 +69,7 @@ export async function AppShell({ user, children }: { user: SessionUser; children
             <Mark className="h-8 w-8 md:h-9 md:w-9" lights={holiday} /> {SITE.name}
           </Link>
           <Suspense>
-            <NavLinks isAdmin={user.role === "admin"} hasListing={Boolean(mine)} />
+            <NavLinks isAdmin={user.role === "admin"} hasListing={listed} />
           </Suspense>
           {/* Desktop: the greeting (plain text, from 1024 px where it fits), Account, Sign out. Phone: the menu (MobileNav), which has Account and Sign out. */}
           <div className="ml-auto hidden min-w-0 items-center gap-3 self-stretch text-sm md:flex">
@@ -74,7 +86,7 @@ export async function AppShell({ user, children }: { user: SessionUser; children
             </form>
           </div>
           <Suspense>
-            <MobileNav isAdmin={user.role === "admin"} hasListing={Boolean(mine)} signOut={signOutAction} />
+            <MobileNav isAdmin={user.role === "admin"} hasListing={listed} signOut={signOutAction} />
           </Suspense>
         </nav>
       </header>
