@@ -15,10 +15,10 @@ describe("audienceMatches", () => {
 });
 
 describe("noticeShownOn", () => {
-  it.each(["/", "/sign-in", "/sign-in?next=/post", "/welcome", "/admin", "/admin/email", "/s/abc123", "/survey", "/outcome", "/unsubscribe"])("never on %s", (p) => {
+  it.each(["/", "/sign-in", "/sign-in?next=/post", "/welcome", "/admin", "/admin/email", "/s/abc123", "/outcome", "/unsubscribe"])("never on %s", (p) => {
     expect(noticeShownOn(p)).toBe(false);
   });
-  it.each(["/browse", "/map", "/listing/187", "/post", "/account", "/administer", "/surveys-and-more", "/sx"])("on %s", (p) => {
+  it.each(["/browse", "/map", "/listing/187", "/post", "/account", "/administer", "/outcomes-and-more", "/sx"])("on %s", (p) => {
     expect(noticeShownOn(p)).toBe(true);
   });
 });

@@ -19,7 +19,6 @@ describe("legacyAdminTarget", () => {
     ["#announcement", "/admin/announce"],
     ["#announce", "/admin/announce"],
     ["#digest", "/admin/digest"],
-    ["#survey", "/admin/survey"],
     ["#semesters", "/admin/semesters"],
     ["#images", "/admin/photos"],
     ["#images:187", "/admin/photos#images:187"],

@@ -25,9 +25,10 @@ const schema = z.object({
   /** 32 random bytes, base64 or hex. Signs share tokens and actor keys. */
   APP_SECRET: requiredInProduction(z.string().min(32)),
   /**
-   * Signs survey links, on its own so the send script can keep the same value
-   * in .env.local and APP_SECRET is never read back or rotated. Never required:
-   * a deployment without it has no valid survey links (src/server/survey-token.ts).
+   * Signs the links that work without a sign-in (unsubscribes, "still
+   * available?"), on its own so APP_SECRET is never read back or rotated. The
+   * name is historical. Never required: a deployment without it has no valid
+   * links of that kind (src/server/signed-link.ts).
    */
   SURVEY_SECRET: z.string().optional(),
   /** better-auth's own secret for session tokens. */

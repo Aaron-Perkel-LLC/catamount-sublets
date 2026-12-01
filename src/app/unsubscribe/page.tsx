@@ -34,7 +34,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-bold">Stop announcements?</h1>
           <p className="text-ink-2">
-            You&apos;ll stop getting emails sent to everyone, or to everyone with a listing, such as news about the site or a survey. Sign-in codes
+            You&apos;ll stop getting emails sent to everyone, or to everyone with a listing, such as news about the site. Sign-in codes
             and the weekly email of new listings, if you have it on, are separate and stay as they are.
           </p>
         </div>

@@ -7,7 +7,7 @@ import { SITE_TIME_ZONE } from "@/lib/dates";
 export const metadata: Metadata = { title: `Privacy · ${SITE.name}`, alternates: { canonical: "/privacy" } };
 
 /** Bump whenever this page changes what it says. */
-const LAST_UPDATED = "2026-11-24";
+const LAST_UPDATED = "2026-12-01";
 
 /** What the site keeps, who sees it, and how to get rid of it. Plain words, no legalese. */
 export default async function PrivacyPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
@@ -47,7 +47,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
         <h2 className="text-lg font-bold text-ink">What we keep</h2>
         <p>Your {domains} email address, used to sign you in with a one-time code. No password is ever stored.</p>
         <p>
-          {SITE.operator} may occasionally email you about this site, such as a feedback survey, or about another product it makes. Every
+          {SITE.operator} may occasionally email you about this site, such as news about it, or about another product it makes. Every
           email like that has an unsubscribe link, and one click stops them all. Sign-in codes still come, because you ask for those.
         </p>
         <p>
@@ -71,7 +71,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
           </a>
           .
         </p>
-        <p>If you answer the feedback survey: your answers, kept with your account and deleted with it.</p>
+        <p>If you answered the feedback survey in November 2026: your answers, kept with your account and deleted with it.</p>
         <p>
           If you save a search and turn on the weekly email: the search&apos;s filters and name, whether the email is on, and for each week how
           many listings it held and whether it went (not which listings). All of it is kept with your account and deleted with it. Turn the

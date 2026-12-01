@@ -166,10 +166,3 @@ export const LEGACY = {
   /** Named only in the one welcome message, so people recognise what moved. */
   name: "UVM Sublets",
 } as const;
-
-/** The author's other product. Named in the survey invitation's P.S. and in one survey question, nowhere else. */
-export const ALSO_BY = {
-  name: "Lejer",
-  url: "https://uselejer.com",
-  tagline: "a small app for splitting bills with roommates",
-} as const;

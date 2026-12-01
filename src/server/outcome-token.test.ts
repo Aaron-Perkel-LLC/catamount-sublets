@@ -1,8 +1,7 @@
-import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OUTCOME_TOKEN_DAYS, signOutcomeToken, verifyOutcomeToken } from "./outcome-token";
-import { linkSecret, signLink } from "./signed-link";
-import { signSurveyToken, verifySurveyToken } from "./survey-token";
+import { signAnnounceUnsubscribe, verifyAnnounceUnsubscribe } from "./email-token";
+import { signLink } from "./signed-link";
 
 const USER = "6f1d2a9c-3b4e-4f5a-8b6c-7d8e9f0a1b2c";
 const DAY = 86_400_000;
@@ -66,23 +65,10 @@ describe("outcome tokens", () => {
 
 describe("purpose separation", () => {
   it("a signature made for one purpose does not verify as the other", () => {
-    // Same subject and expiry, signed as a survey link: the outcome check must refuse it, and the reverse.
-    const asSurvey = signLink("survey", "42", 30);
-    expect(verifyOutcomeToken(asSurvey)).toBeNull();
-    const asOutcome = signLink("outcome", USER, 30);
-    expect(verifySurveyToken(asOutcome)).toBeNull();
-    expect(verifyOutcomeToken(signSurveyToken(USER))).toBeNull();
-    expect(verifySurveyToken(signOutcomeToken(42))).toBeNull();
-  });
-});
-
-describe("survey links sent before signed-link.ts", () => {
-  it("still verify: the signature is the same HMAC of 'survey:<user>.<expiry>'", () => {
-    const expiresAt = Math.floor(Date.now() / 1000) + 30 * 86_400;
-    const sig = createHmac("sha256", linkSecret()!).update(`survey:${USER}.${expiresAt}`).digest("hex").slice(0, 32);
-    expect(verifySurveyToken(`${USER}.${expiresAt}.${sig}`)).toEqual({ userId: USER });
-    const now = new Date();
-    const [, exp, newSig] = signSurveyToken(USER, now).split(".");
-    expect(newSig).toBe(createHmac("sha256", linkSecret()!).update(`survey:${USER}.${exp}`).digest("hex").slice(0, 32));
+    // Same subject and expiry, signed for another purpose: the outcome check must refuse it, and the reverse.
+    expect(verifyOutcomeToken(signLink("announce-unsubscribe", "42", 30))).toBeNull();
+    expect(verifyAnnounceUnsubscribe(signLink("outcome", USER, 30))).toBeNull();
+    expect(verifyOutcomeToken(signAnnounceUnsubscribe(USER))).toBeNull();
+    expect(verifyAnnounceUnsubscribe(signOutcomeToken(42))).toBeNull();
   });
 });

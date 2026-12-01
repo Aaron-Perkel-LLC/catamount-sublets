@@ -6,12 +6,11 @@ import type { Db, DbOrTx } from "@/db";
 import { accessRequests, listingSemesters, listings, semesters, user } from "@/db/schema";
 import AdminEmail, { adminEmailText, type GroupFooter } from "@/emails/admin-email";
 import { appUrl } from "@/env";
-import { audienceLabel, type EmailAudience, emailToSend, fieldErrors, isGroup, type LeftOutReason, NAME_PLACEHOLDER, SURVEY_PLACEHOLDER } from "@/lib/email";
+import { audienceLabel, type EmailAudience, emailToSend, fieldErrors, isGroup, type LeftOutReason, NAME_PLACEHOLDER } from "@/lib/email";
 import { posterFirstName } from "@/lib/person-name";
 import { approveAccessRequest, dismissAccessRequest } from "@/server/data/access-requests";
 import { claimDelivery, type EmailRow, finishIfDone, getEmail, listDeliveries, lockEmail, type NewDelivery, reached, recordTest, requeueFailed, requeueStale, RETRY_AFTER_MS, sendingEmailIds, settleDelivery, startSending } from "@/server/data/emails";
 import { posterColumns } from "@/server/data/names";
-import { surveyUnanswered } from "@/server/data/survey";
 import { publicListingWhere } from "@/server/data/visibility";
 import { digestMailingAddress, digestResendKey } from "@/server/digest-config";
 import { signAnnounceUnsubscribe, verifyAnnounceUnsubscribe } from "@/server/email-token";
@@ -19,7 +18,6 @@ import { sendMail } from "@/server/email/send";
 import { log } from "@/server/log";
 import { RATE_LIMITS, takeRateLimit } from "@/server/rate-limit";
 import { linkSecret } from "@/server/signed-link";
-import { signSurveyToken } from "@/server/survey-token";
 
 /**
  * Email the admin writes from the console, to one person or to a group.
@@ -66,17 +64,12 @@ const PERSON = { id: user.id, email: user.email, ...posterColumns, banned: user.
 
 /**
  * The people an audience comes to right now, split into who will get it and
- * who is left out and why. One row per address. The survey group is the
- * survey's own definition of who is asked (src/server/data/survey.ts), which
- * already leaves out banned and Stop email accounts, so it reports nobody
- * left out. A kind it doesn't know (a retired group, in an old email's row)
- * comes to nobody, never to everyone.
+ * who is left out and why. One row per address. A kind it doesn't know (a
+ * retired group, in an old email's row) comes to nobody, never to everyone.
  */
 export async function resolveAudience(db: DbOrTx, audience: EmailAudience): Promise<{ to: Recipient[]; leftOut: LeftOut[] }> {
   let all: Recipient[];
-  if (audience.kind === "survey") {
-    all = (await surveyUnanswered(db)).map((r) => ({ userId: r.id, email: r.email, name: r.firstName, posted: r.posted, banned: false, stopEmail: false }));
-  } else if (audience.kind === "address") {
+  if (audience.kind === "address") {
     if (!audience.email) return { to: [], leftOut: [] };
     const rows = await db.select(PERSON).from(user).leftJoin(listings, eq(listings.userId, user.id)).where(eq(user.email, audience.email));
     all = rows.length > 0 ? rows.map(asRecipient) : [{ userId: null, email: audience.email, name: null, posted: false, banned: false, stopEmail: false }];
@@ -118,15 +111,9 @@ function asRecipient(r: { id: string; email: string; firstName: string | null; l
 type Content = Pick<EmailRow, "subject" | "body" | "audience" | "resolve">;
 type To = Pick<Recipient, "userId" | "email" | "name" | "posted">;
 
-/**
- * The body made out to one person. {survey} stays as typed where there is
- * no account or no secret to sign with; blockers() refuses to send that.
- * Links are signed as of `at`, so the same email to the same person comes
- * out the same however often it is put together.
- */
-export function personalise(body: string, r: To, at: Date = new Date()): string {
-  const named = body.replaceAll(NAME_PLACEHOLDER, r.name?.trim() || "there");
-  return r.userId && linkSecret() ? named.replaceAll(SURVEY_PLACEHOLDER, `${SITE.url}/survey?t=${signSurveyToken(r.userId, at)}`) : named;
+/** The body made out to one person: {name} becomes their first name. */
+export function personalise(body: string, r: Pick<To, "name">): string {
+  return body.replaceAll(NAME_PLACEHOLDER, r.name?.trim() || "there");
 }
 
 export interface Rendered {
@@ -153,7 +140,7 @@ export interface Rendered {
 function compose(e: Content, r: To, opts: { unsubscribeAs?: string | null; subjectPrefix?: string; at?: Date } = {}) {
   const group = isGroup(e.audience);
   const at = opts.at ?? new Date();
-  const body = personalise(e.body, r, at);
+  const body = personalise(e.body, r);
   const who = opts.unsubscribeAs ?? r.userId;
   const token = group && who && linkSecret() ? signAnnounceUnsubscribe(who, at) : null;
   const footer: GroupFooter | null = group ? { unsubscribeUrl: `${appUrl()}/unsubscribe?t=${token ?? ""}`, mailingAddress: digestMailingAddress(), posted: r.posted } : null;
@@ -172,16 +159,12 @@ async function rendered(e: Content, r: To, at?: Date): Promise<Rendered> {
 }
 
 /** What stands in the way of sending this at all, in the admin's words. Empty when nothing does. */
-export function blockers(e: Content, to: readonly To[]): string[] {
+export function blockers(e: Content): string[] {
   const out: string[] = [];
-  const survey = e.body.includes(SURVEY_PLACEHOLDER);
   if (isGroup(e.audience)) {
     if (!linkSecret()) out.push("SURVEY_SECRET is not set on this deployment, so the unsubscribe links can't be signed.");
     if (!digestMailingAddress()) out.push("MAILING_ADDRESS is not set on this deployment, and a group email needs it in its footer.");
   }
-  if (e.audience.kind === "survey" && !survey) out.push(`Add ${SURVEY_PLACEHOLDER} where their survey link should go: this group is the people who haven't answered it.`);
-  if (survey && !linkSecret()) out.push(`SURVEY_SECRET is not set on this deployment, so ${SURVEY_PLACEHOLDER} links can't be signed.`);
-  if (survey && to.some((r) => !r.userId)) out.push(`${SURVEY_PLACEHOLDER} only works for someone with an account, and this address has none.`);
   return out;
 }
 
@@ -227,7 +210,7 @@ export async function checkEmail(db: DbOrTx, id: number, index = 0): Promise<Res
     index: at,
     shown: one ? await rendered(e, one) : null,
     warning: group ? null : (leftOut[0]?.reason ?? null),
-    blockers: blockers(e, list),
+    blockers: blockers(e),
     problems: parsed.success ? {} : fieldErrors(parsed.error),
   });
 }
@@ -256,7 +239,7 @@ export async function sendTest(db: DbOrTx, admin: { id: string; email: string },
   const list = isGroup(e.audience) ? to : [...to, ...leftOut];
   const r = list[Math.min(Math.max(0, Math.trunc(index) || 0), list.length - 1)];
   if (!r) return fail("There is nobody to write it for yet.");
-  const stop = blockers(e, list);
+  const stop = blockers(e);
   if (stop.length > 0) return fail(stop[0]);
   const limit = await takeRateLimit(db, RATE_LIMITS.adminMailPerUser, admin.id);
   if (!limit.allowed) return fail(`That's ${RATE_LIMITS.adminMailPerUser.limit} emails this hour. Try again in ${Math.ceil(limit.retryAfterSeconds / 60)} min.`);
@@ -300,7 +283,7 @@ export async function startSend(db: Db, adminId: string, id: number, input: Send
     if (checkOf(e) !== input.check) return fail("This email changed after you last looked at it. Check it again, then send.");
     const group = isGroup(e.audience);
     const { to, leftOut } = await resolveAudience(tx, e.audience);
-    const stop = blockers(e, group ? to : [...to, ...leftOut]);
+    const stop = blockers(e);
     if (stop.length > 0) return fail(stop[0]);
 
     const deliveries: NewDelivery[] = [];
