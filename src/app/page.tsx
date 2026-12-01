@@ -3,7 +3,10 @@ import Link from "next/link";
 import { ACCESS, ALLOWED_EMAIL_DOMAINS, PUBLIC_AREA, SITE } from "@/config/site";
 import { getDb } from "@/db";
 import { landingBoard, type LandingBoard } from "@/server/data/landing";
+import { holidaySeason } from "@/lib/season";
 import { log } from "@/server/log";
+import { HolidayLights } from "@/components/holiday/HolidayLights";
+import { HolidaySnow } from "@/components/holiday/HolidaySnow";
 import { Mark } from "@/components/Mark";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -47,18 +50,24 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
   }
   const domains = ALLOWED_EMAIL_DOMAINS.map((d) => `@${d}`).join(" or ");
 
+  // Rendered per request (it reads searchParams), so this is today, Eastern.
+  const holiday = holidaySeason();
+
   return (
-    <div className="flex min-h-dvh flex-col">
+    // `relative isolate` is for the holiday snow, which falls behind everything here.
+    <div className="relative isolate flex min-h-dvh flex-col">
+      {holiday && <HolidaySnow />}
       {/* A data block, not a script: the CSP does not apply to it. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: WEBSITE_JSON_LD }} />
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5">
         <Link href="/" className="inline-flex items-center gap-2 text-lg font-bold text-lake">
-          <Mark className="h-9 w-9" /> {SITE.name}
+          <Mark className="h-9 w-9" lights={holiday} /> {SITE.name}
         </Link>
         <Link href="/sign-in" className="btn-secondary py-2">
           Sign in
         </Link>
       </header>
+      {holiday && <HolidayLights />}
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-14 px-4 pb-16">
         {deleted && (

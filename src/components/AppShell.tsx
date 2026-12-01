@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { HolidayLights } from "@/components/holiday/HolidayLights";
 import { Mark } from "@/components/Mark";
 import { MobileNav } from "@/components/MobileNav";
 import { NoticePopup } from "@/components/notices/NoticeDialog";
@@ -22,6 +23,7 @@ import { noticeFor } from "@/server/data/notices";
 import { log } from "@/server/log";
 import { getSetting } from "@/server/data/settings";
 import { easternGreeting } from "@/lib/dates";
+import { holidaySeason } from "@/lib/season";
 
 /**
  * The signed-in frame: the welcome-name gate, the header with the person's
@@ -40,6 +42,7 @@ export async function AppShell({ user, children }: { user: SessionUser; children
   const announcement = await getSetting(db, "announcement");
   // On the server, in Eastern time (src/lib/dates.ts): nothing for the browser to compute differently.
   const greeting = easternGreeting(new Date(), names.first);
+  const holiday = holidaySeason();
   // Only a notice whose audience takes this person in is ever sent (rendered here, on the server).
   const notice = await noticeFor(db, { kind: "signed-in", userId: user.id, hasListing: Boolean(mine) }).catch((e: unknown) => {
     log.error("notice.lookup_failed", e); // best effort: a broken popup never takes the page down
@@ -51,7 +54,7 @@ export async function AppShell({ user, children }: { user: SessionUser; children
       <header className="relative border-b border-line bg-paper">
         <nav className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 md:gap-6" aria-label="Main">
           <Link href="/browse" className="inline-flex shrink-0 items-center gap-2 text-lg font-bold text-lake">
-            <Mark className="h-8 w-8 md:h-9 md:w-9" /> {SITE.name}
+            <Mark className="h-8 w-8 md:h-9 md:w-9" lights={holiday} /> {SITE.name}
           </Link>
           <Suspense>
             <NavLinks isAdmin={user.role === "admin"} hasListing={Boolean(mine)} />
@@ -75,6 +78,7 @@ export async function AppShell({ user, children }: { user: SessionUser; children
           </Suspense>
         </nav>
       </header>
+      {holiday && <HolidayLights />}
       <AnnouncementBanner announcement={announcement} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <ShareSheetProvider>{children}</ShareSheetProvider>

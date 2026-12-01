@@ -16,6 +16,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Dressed for the holidays",
+    body: "String lights under the header, a little snow on the front page and a snowbank along the bottom, until December 25. The snow holds still if your device is set to reduce motion.",
+  },
+  {
     date: "2026-11-30",
     title: "Adding photos on a phone",
     body: "With an odd number of photos, the Add more tile on the post form was wider than the photos beside it and pushed the page sideways on a phone. It's now the same size as your photos, and the page stays put.",
