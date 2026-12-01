@@ -4,7 +4,7 @@ import { signLink, verifyLink } from "./signed-link";
  * The links in the "still available?" email: `/outcome?t=<listing id>.<expiry>.<signature>&a=<answer>`.
  * The token names the listing, not the person, and is signed with
  * SURVEY_SECRET under its own purpose (src/server/signed-link.ts), so it
- * never passes as a survey link or the other way round. The answer is not
+ * never passes as an unsubscribe link or the other way round. The answer is not
  * signed: the poster picks it, and a different button is a different answer.
  *
  * Good for 90 days from the send: answers are expected after the semester

@@ -17,7 +17,7 @@ import { isMultiRoom, priceLines, roomsChip } from "./price";
 export const SHARE_TOKEN_LENGTH = 10;
 const SLUG = /^([0-9]{1,10})-([a-f0-9]{10})$/;
 
-/** The site's signing secret: share tokens and actor keys derive from it, domain-separated. Survey links have their own (src/server/survey-token.ts). */
+/** The site's signing secret: share tokens and actor keys derive from it, domain-separated. Links that work without a sign-in have their own (src/server/signed-link.ts). */
 export function appSecret(): string {
   const s = process.env.APP_SECRET;
   if (s) return s;

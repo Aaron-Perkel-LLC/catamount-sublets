@@ -8,7 +8,6 @@ const { SITE } = await import("@/config/site");
 const { sentInTests } = await import("@/server/email/send");
 const { createDraft, forgetRecipient, getEmail, listDeliveries, listEmails, repliesForRequests, RETRY_AFTER_MS, saveDraft } = await import("@/server/data/emails");
 const { verifyAnnounceUnsubscribe } = await import("@/server/email-token");
-const { verifySurveyToken } = await import("@/server/survey-token");
 const email = await import("@/server/services/email");
 const { setNoEmail, deletePerson } = await import("@/server/services/admin");
 
@@ -88,8 +87,7 @@ describe("who an audience comes to", () => {
   });
 
   it("sends a group it no longer knows (a retired kind in an old row) to nobody, never to everyone", async () => {
-    const r = await email.resolveAudience(db, { kind: "stale" } as unknown as EmailAudience);
-    expect(r).toEqual({ to: [], leftOut: [] });
+    for (const kind of ["stale", "survey"]) expect(await email.resolveAudience(db, { kind } as unknown as EmailAudience)).toEqual({ to: [], leftOut: [] });
   });
 
   it("an address with no account is still one recipient; one with an account brings its name and its flags", async () => {
@@ -101,14 +99,13 @@ describe("who an audience comes to", () => {
 
 describe("the check", () => {
   it("shows a named recipient the email they will get, and counts who is in and out", async () => {
-    const id = await draft(FALL, { body: "Hi {name},\n\nTell me how it went: {survey}" });
+    const id = await draft(FALL, { body: "Hi {name},\n\nTell me how it went." });
     const c = await email.checkEmail(db, id, 1);
     if (!c.ok) throw new Error(c.error);
     expect(c.data).toMatchObject({ group: true, total: 2, index: 1, warning: null, blockers: [], problems: {} });
     expect(c.data.leftOut.map((l) => l.reason)).toEqual(["stop_email", "banned"]);
     expect(c.data.shown).toMatchObject({ from: SITE.mailFromGroup, replyTo: SITE.mailReplyTo, to: "Sam <sam@uvm.edu>", subject: "Fall listings come down" });
     expect(c.data.shown!.text).toContain("Hi Sam,");
-    expect(verifySurveyToken(/\/survey\?t=([0-9a-f.-]+)/.exec(c.data.shown!.text)?.[1] ?? "")).toEqual({ userId: p.sam });
     expect(verifyAnnounceUnsubscribe(/\/unsubscribe\?t=([0-9a-f.-]+)/.exec(c.data.shown!.text)?.[1])).toEqual({ userId: p.sam });
     expect(c.data.shown!.text).toContain("PO Box 1, Burlington, VT 05402");
     expect(c.data.shown!.text).toContain("because you posted a listing");
@@ -127,7 +124,7 @@ describe("the check", () => {
     expect(unfinished.ok && Object.keys(unfinished.data.problems).sort()).toEqual(["body", "email", "subject"]);
   });
 
-  it("blocks a group email without the postal address or the signing secret, and a survey link for someone with no account", async () => {
+  it("blocks a group email without the postal address or the signing secret", async () => {
     const id = await draft(FALL);
     vi.stubEnv("MAILING_ADDRESS", "");
     const noAddress = await email.checkEmail(db, id);
@@ -140,10 +137,6 @@ describe("the check", () => {
     expect(noSecret.ok && noSecret.data.blockers[0]).toContain("SURVEY_SECRET");
     vi.unstubAllEnvs();
     vi.stubEnv("MAILING_ADDRESS", "PO Box 1");
-    const noLink = await email.checkEmail(db, await draft({ kind: "survey" }));
-    expect(noLink.ok && noLink.data.blockers).toEqual([expect.stringContaining("Add {survey}")]);
-    const stranger = await email.checkEmail(db, await draft({ kind: "address", email: "dana@example.org" }, { body: "{survey}" }));
-    expect(stranger.ok && stranger.data.blockers).toEqual([expect.stringContaining("only works for someone with an account")]);
     expect(sentInTests).toHaveLength(0);
   });
 });
@@ -260,7 +253,7 @@ describe("sending to a group", () => {
   });
 
   it("a second try at one recipient is byte for byte the first, and a key the provider already has means it went", async () => {
-    const id = await draft({ kind: "people", userIds: [p.priya] }, { body: "Hi {name},\n\nHow did it go? {survey}" });
+    const id = await draft({ kind: "people", userIds: [p.priya] }, { body: "Hi {name},\n\nHow did it go?" });
     await send(id, { typed: 1 });
     const sendModule = await import("@/server/email/send");
     const seen: { text: string; unsubscribe: string }[] = [];
@@ -278,7 +271,7 @@ describe("sending to a group", () => {
       expect(await go(id)).toEqual({ sent: 1, failed: 0, finished: true });
       expect(seen).toHaveLength(2);
       expect(seen[1]).toEqual(seen[0]);
-      expect(seen[0].text).toMatch(/\/survey\?t=/);
+      expect(seen[0].unsubscribe).toMatch(/\/api\/email\/unsubscribe\?t=/);
       expect((await listDeliveries(db, id))[0]).toMatchObject({ status: "sent" });
     } finally {
       spy.mockRestore();

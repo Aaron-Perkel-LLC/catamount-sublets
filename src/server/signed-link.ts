@@ -4,11 +4,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * Links that name something (an account, a listing) and work without a
  * sign-in: `<subject>.<expiry seconds>.<signature>`, the signature an HMAC
  * of `<purpose>:<subject>.<expiry>` under SURVEY_SECRET. The purpose keeps
- * one kind of link from passing as another. Used by the survey
- * (survey-token.ts) and the "still available?" email (outcome-token.ts).
+ * one kind of link from passing as another. Used by the "still available?"
+ * email (outcome-token.ts) and the digest's and group email's unsubscribe
+ * links (digest-token.ts, email-token.ts).
  *
- * SURVEY_SECRET rather than APP_SECRET: the scripts that sign survey links
- * run locally with the deployment's value in .env.local, and APP_SECRET
+ * SURVEY_SECRET rather than APP_SECRET (the name is historical: it first
+ * signed a feedback survey's links, which a local script sent): APP_SECRET
  * (share links, actor keys) is never read back or rotated. A deployment
  * without it has no valid links at all; locally and in tests a fixed
  * stand-in keeps the walkthrough working.
@@ -20,7 +21,7 @@ export function linkSecret(): string | null {
   const s = process.env.SURVEY_SECRET;
   if (s) return s;
   const deployed = process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview";
-  return deployed ? null : "development-only-survey-secret";
+  return deployed ? null : "development-only-link-secret";
 }
 
 function signature(secret: string, purpose: string, subject: string, expiresAt: number): string {

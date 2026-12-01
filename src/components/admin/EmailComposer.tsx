@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
-import { type EmailAudience, type EmailResolution, EMAIL_LIMITS, isGroup, LEFT_OUT_REASONS, NAME_PLACEHOLDER, replyBody, type ReplyStarter, SURVEY_PLACEHOLDER } from "@/lib/email";
+import { type EmailAudience, type EmailResolution, EMAIL_LIMITS, isGroup, LEFT_OUT_REASONS, NAME_PLACEHOLDER, replyBody, type ReplyStarter } from "@/lib/email";
 import { adminEmailCheck, adminEmailDelete, adminEmailSave, adminEmailSend, adminEmailTest } from "@/server/actions/admin-email";
 import type { EmailCheck } from "@/server/services/email";
 import { useAdmin } from "./AdminShell";
@@ -137,7 +137,7 @@ export function EmailComposer({ id, initial, initialCheck, semesters, people, re
     if (v === "one") edit({ audience: { kind: "address", email: "" } });
     else if (v === "picked") edit({ audience: { kind: "people", userIds: [] } });
     else if (v.startsWith("sem:")) edit({ audience: { kind: "semester", code: v.slice(4) } });
-    else edit({ audience: { kind: v as "board" | "everyone" | "no_listing" | "survey" } });
+    else edit({ audience: { kind: v as "board" | "everyone" | "no_listing" } });
   };
   const pickStarter = (s: ReplyStarter) => {
     if (!request) return;
@@ -229,7 +229,6 @@ export function EmailComposer({ id, initial, initialCheck, semesters, people, re
                 ))}
                 <option value="everyone">Everyone with an account</option>
                 <option value="no_listing">Accounts without a listing</option>
-                <option value="survey">Haven&apos;t answered the survey</option>
                 <option value="picked">Hand-picked…</option>
               </select>
             )}
@@ -295,7 +294,7 @@ export function EmailComposer({ id, initial, initialCheck, semesters, people, re
             Message
             <textarea className={TEXTAREA} rows={11} value={draft.body} onChange={(e) => edit({ body: e.target.value })} maxLength={EMAIL_LIMITS.body} />
             <span>
-              Plain text; a blank line starts a paragraph, and web and email addresses become links. {NAME_PLACEHOLDER} is their first name{group ? `, ${SURVEY_PLACEHOLDER} their own survey link` : ""}. The sign-off{group ? ", the unsubscribe link and the mailing address are" : " is"} added for you.
+              Plain text; a blank line starts a paragraph, and web and email addresses become links. {NAME_PLACEHOLDER} is their first name. The sign-off{group ? ", the unsubscribe link and the mailing address are" : " is"} added for you.
             </span>
           </label>
           {request && (
@@ -416,7 +415,7 @@ export function EmailComposer({ id, initial, initialCheck, semesters, people, re
             {group ? (
               <>
                 <p className={MUTED}>
-                  One email each, with their own name{draft.body.includes(SURVEY_PLACEHOLDER) ? " and survey link" : ""}, a one-click unsubscribe and the mailing address.
+                  One email each, with their own name, a one-click unsubscribe and the mailing address.
                   {check.leftOut.length > 0 && ` Left out: ${leftOutWords(check)}.`}
                 </p>
                 <label className={FIELD_LABEL}>

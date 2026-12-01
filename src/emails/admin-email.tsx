@@ -65,7 +65,7 @@ export default function AdminEmail({ body, group }: { body: string; group: Group
               {j > 0 && <br />}
               {linkify(line).map((part, k) =>
                 part.kind === "link" ? (
-                  // A long address (a survey link is 120 characters) has nowhere to wrap, and would push the email wider than the screen.
+                  // A long address has nowhere to wrap, and would push the email wider than the screen.
                   <Link key={k} href={part.href} style={part.text.length > 40 ? { ...link, wordBreak: "break-all" } : link}>
                     {part.text}
                   </Link>

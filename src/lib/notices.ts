@@ -37,7 +37,7 @@ export function audienceMatches(audience: NoticeAudience, viewer: NoticeViewer):
  * never receive one; /admin is inside the signed-in frame, and a layout
  * outlives client-side navigation, so the dialog checks this on every path.
  */
-const NO_NOTICE_ROOTS = ["/sign-in", "/welcome", "/admin", "/s", "/survey", "/outcome", "/unsubscribe"];
+const NO_NOTICE_ROOTS = ["/sign-in", "/welcome", "/admin", "/s", "/outcome", "/unsubscribe"];
 export function noticeShownOn(pathname: string): boolean {
   const path = pathname.split("?")[0];
   if (path === "/" || path === "") return false;
