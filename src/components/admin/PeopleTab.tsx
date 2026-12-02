@@ -2,11 +2,12 @@
 
 import { Mail, MoreHorizontal, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shortDate } from "@/lib/dates";
 import { LISTING_STATUSES, type ListingStatus } from "@/lib/options";
 import { highlightParts, PEOPLE_QUERY_MAX } from "@/lib/people-search";
-import { adminDeletePerson, adminSearchPeople, adminSetBanned, adminSetNoEmail } from "@/server/actions/admin";
+import { adminSearchPeople } from "@/server/actions/admin";
 import { adminEmailNew } from "@/server/actions/admin-email";
 import { useAdmin } from "./AdminShell";
 import { type Column, DataTable } from "./DataTable";
@@ -14,16 +15,18 @@ import { Pill } from "./Pill";
 import type { SortDir } from "./sort";
 import type { PersonDto } from "./types";
 import { BTN, BTN_PRIMARY, FIELD, LINK, MUTED, SELECT } from "./ui";
+import { usePersonActions } from "./usePersonActions";
 import { useSort } from "./useSort";
 
 type Key = "name" | "joined" | "lastIn" | "post";
 const value = (p: PersonDto, k: Key) => (k === "name" ? (p.name ?? p.email) : k === "joined" ? p.createdAt : k === "lastIn" ? p.lastLoginAt : (p.post?.id ?? null));
 
 /**
- * Everyone with an account, newest first, and each one's post: its number
- * opens the listing view with the admin's controls on top. A card per person
- * on a phone, with the ⋯ menu in the card's corner. `focus` is a row to
- * scroll to and flash (a Poster link from All listings, a quick-jump hit).
+ * Everyone with an account, newest first, and each one's post: a name opens
+ * that person's page (/admin/people/<id>), a post number the listing view
+ * with the admin's controls on top. A card per person on a phone, with the ⋯
+ * menu in the card's corner. `focus` is a row to scroll to and flash (an old
+ * #people:<id> link).
  */
 export function PeopleTab({
   people,
@@ -39,8 +42,8 @@ export function PeopleTab({
   onOpenPost: (id: number) => void;
 }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
   const [note, setNote] = useState<string | null>(null);
+  const { pending, start, ban, mail, remove } = usePersonActions({ note: setNote });
   // People ticked to be emailed together: another way into Email's composer.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const { href } = useAdmin();
@@ -52,35 +55,6 @@ export function PeopleTab({
   useEffect(() => {
     if (focus) document.querySelector(`[data-person="${focus.id}"]`)?.scrollIntoView({ block: "center" });
   }, [focus]);
-
-  const ban = (p: PersonDto) => {
-    const reason = p.banned ? null : prompt("Reason (kept in the database, never shown to them):", "Banned by the admin.");
-    if (!p.banned && reason === null) return;
-    start(async () => {
-      const r = await adminSetBanned(p.id, !p.banned, reason);
-      setNote(r.ok ? (p.banned ? "Unbanned." : "Banned, signed out everywhere, and their listing is off the board.") : r.error);
-      if (r.ok) router.refresh();
-    });
-  };
-
-  const mail = (p: PersonDto) =>
-    start(async () => {
-      const r = await adminSetNoEmail(p.id, !p.noEmail);
-      setNote(r.ok ? (p.noEmail ? `${p.name ?? p.email} will get announcement emails again.` : `${p.name ?? p.email} will get no more announcement emails.`) : r.error);
-      if (r.ok) router.refresh();
-    });
-
-  const remove = (p: PersonDto) =>
-    start(async () => {
-      const dry = await adminDeletePerson(p.id, true);
-      if (!dry.ok) return setNote(dry.error);
-      const d = dry.data;
-      const who = p.name ? `${p.name} (${d.email})` : d.email;
-      if (!confirm(`Delete ${who}? Their account, ${d.listingId ? `listing #${d.listingId} with ${d.photos} photo(s) (its ${d.events} activity events stay, with no name or email)` : "no listing"}, ${d.sessions} session(s)${d.messages ? `, and the ${d.messages} email(s) you sent them` : ""}. This cannot be undone.`)) return;
-      const r = await adminDeletePerson(p.id, false);
-      setNote(r.ok ? `Deleted ${p.name ?? r.data.email}.` : r.error);
-      if (r.ok) router.refresh();
-    });
 
   const emailable = (p: PersonDto) => !p.banned && !p.noEmail;
   const tick = (id: string, on: boolean) =>
@@ -117,7 +91,9 @@ export function PeopleTab({
       cell: (p) => (
         <span className="flex flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className={p.name ? "font-bold" : "break-all text-ink-2"}>{mark(p.name ?? p.email)}</span>
+            <Link href={href(`/admin/people/${p.id}`)} className={`underline-offset-2 hover:text-lake hover:underline ${p.name ? "font-bold" : "break-all text-ink-2"}`}>
+              {mark(p.name ?? p.email)}
+            </Link>
             {p.role === "admin" && <Pill tone="info">Admin</Pill>}
             {p.legacyNetid && <Pill>Migrated</Pill>}
             {p.banned && (
