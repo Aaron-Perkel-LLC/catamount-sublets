@@ -27,3 +27,7 @@ jobs:
           APP_SECRET: ci-only-not-a-secret-0123456789abcdef
           BETTER_AUTH_SECRET: ci-only-not-a-secret-0123456789abcdef
           CRON_SECRET: ci-only-not-a-secret
+      # The production build under next start, against a throwaway PGlite it seeds
+      # (its own secrets, never DATABASE_URL): no signed-out leak, and real 404s and
+      # redirects, which a loading.tsx above notFound()/redirect() would turn into 200s.
+      - run: npm run check:public-leaks

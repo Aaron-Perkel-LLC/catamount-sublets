@@ -51,6 +51,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * only; a listing that is not on the signed-out board (kept to signed-in
  * students, paused, taken, gone) is a 404, the same for each so the page is
  * not an oracle.
+ *
+ * No loading.tsx here, on purpose. A loading screen starts the response as
+ * 200 before this function runs, and then notFound() and redirect() can only
+ * arrive inside the stream (a noindex tag, a meta refresh), never as a 404 or
+ * a 307. Everything slow on this page is the decision itself (the session and
+ * the one listing), so there is nothing left to stream after it either. The
+ * leak check (check:public-leaks) holds both status codes.
  */
 export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
