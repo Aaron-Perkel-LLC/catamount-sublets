@@ -48,10 +48,16 @@ export function SaveSearchButton({ query, suggestedName, digestOn, savedCount, a
     return (
       <span role="status" className="flex items-center gap-1.5 text-sm text-ink-2">
         <BellRing aria-hidden className="size-4 text-lake" />
-        {saved ? "Saved." : "Saved search."}{" "}
-        <Link href="/account#alerts" className="link">
-          {on ? `New matches come ${digestWhen()}s` : "Turn on the weekly email"}
+        {/* A phone has the count beside this, so only the word and the link to manage it. */}
+        <Link href="/account#alerts" className="link md:hidden">
+          {saved ? "Saved" : "Saved search"}
         </Link>
+        <span className="hidden md:inline">
+          {saved ? "Saved." : "Saved search."}{" "}
+          <Link href="/account#alerts" className="link">
+            {on ? `New matches come ${digestWhen()}s` : "Turn on the weekly email"}
+          </Link>
+        </span>
       </span>
     );
   }
@@ -59,9 +65,18 @@ export function SaveSearchButton({ query, suggestedName, digestOn, savedCount, a
   const full = savedCount >= DIGEST.maxSavedSearches;
   return (
     <div className="relative">
-      <button type="button" className="btn-secondary flex items-center gap-1.5 py-1.5 text-sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)}>
+      {/* Tinted, not a plain outline, so it reads as an action of its own and not part of the sort beside it. */}
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-full border border-notice-line bg-notice-tint px-3 py-1.5 text-sm font-bold text-notice-ink hover:border-lake"
+        aria-label="Get alerts for this search"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+      >
         <Bell aria-hidden className="size-4" />
-        Get alerts for this search
+        <span className="md:hidden">Alerts</span>
+        <span className="hidden md:inline">Get alerts for this search</span>
       </button>
       {open && (
         <div id={panelId} role="group" aria-label="Get alerts for this search" className="absolute right-0 z-20 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-2xl border border-line bg-paper p-4 shadow-lg">

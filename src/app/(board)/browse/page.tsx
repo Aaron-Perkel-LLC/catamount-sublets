@@ -4,7 +4,7 @@ import { DIGEST, SITE } from "@/config/site";
 import { getDb } from "@/db";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { SaveSearchButton } from "@/components/filters/SaveSearchButton";
-import { SortBar } from "@/components/filters/SortBar";
+import { SortBar, SortIconSelect } from "@/components/filters/SortBar";
 import { ListingsGrid } from "@/components/listings/ListingsGrid";
 import { ListingViewProvider } from "@/components/listings/listing-view";
 import { canonicalFilterQuery, defaultSearchName, filterSearchParams, parseListingQuery, type SearchParams, withQuery } from "@/lib/listing-filters";
@@ -68,6 +68,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           emptySemesters={empty}
           count={result.filterCount}
           resultCount={result.listings.length}
+          phoneTools={<SortIconSelect sort={query.sort} />}
         />
         <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort}>
           <SaveSearchButton
@@ -121,6 +122,7 @@ async function SignedOutBrowse({ query }: { query: ReturnType<typeof parseListin
           emptySemesters={empty}
           count={result.filterCount}
           resultCount={result.listings.length}
+          phoneTools={<SortIconSelect sort={query.sort} />}
           signedOut
         />
         <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort} />

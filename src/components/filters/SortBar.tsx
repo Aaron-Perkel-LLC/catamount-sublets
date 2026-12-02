@@ -1,43 +1,71 @@
 "use client";
 
+import { ArrowDownUp } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useTransition } from "react";
 import { LISTING_SORTS, LISTING_SORT_VALUES, type ListingSort } from "@/lib/options";
 
-/** "12 Spring 2027 sublets match these filters", the sort select, and anything else the page puts beside it (Browse: the alerts button). */
-export function SortBar({ count, semesterName, filtered, sort, children }: { count: number; semesterName?: string; filtered: boolean; sort: ListingSort; children?: ReactNode }) {
+/** Changing the sort: a replace of the query, in a transition so the board stays up while it re-renders. */
+function useSortChange(): (value: string) => void {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [, startTransition] = useTransition();
+  return (value) => {
+    const p = new URLSearchParams(params.toString());
+    p.delete("id");
+    p.delete("via");
+    if (value === "newest") p.delete("sort");
+    else p.set("sort", value);
+    const s = p.toString();
+    startTransition(() => router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false }));
+  };
+}
+
+const options = LISTING_SORT_VALUES.map((k) => (
+  <option key={k} value={k}>
+    {LISTING_SORTS[k]}
+  </option>
+));
+
+/**
+ * The phone's sort, beside the Filters button (Browse passes it to FilterBar):
+ * a square button the size of Filters with the native select laid over it,
+ * so a tap opens the phone's own picker. A dot when the order isn't the default.
+ */
+export function SortIconSelect({ sort }: { sort: ListingSort }) {
+  const change = useSortChange();
+  return (
+    <label className="relative inline-flex w-11 shrink-0 items-center justify-center self-stretch rounded-lg border border-line bg-paper text-ink-2 focus-within:border-lake focus-within:text-lake focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus hover:border-lake hover:text-lake">
+      <ArrowDownUp aria-hidden className="size-4" />
+      {sort !== "newest" && <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-maple" />}
+      <select aria-label="Sort" className="absolute inset-0 cursor-pointer appearance-none opacity-0" value={sort} onChange={(e) => change(e.target.value)}>
+        {options}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * "12 Spring 2027 sublets match these filters" with anything the page puts
+ * beside it (Browse: the alerts button), and from 769 px the sort select. On a
+ * phone the count and the alerts share one line and the sort is the icon
+ * beside Filters, so the board starts two rows down instead of four.
+ */
+export function SortBar({ count, semesterName, filtered, sort, children }: { count: number; semesterName?: string; filtered: boolean; sort: ListingSort; children?: ReactNode }) {
+  const change = useSortChange();
   const heading = `${count} ${semesterName ? `${semesterName} ` : ""}sublet${count === 1 ? "" : "s"}${filtered ? " match these filters" : ""}`;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-bold">{heading}</h1>
-      <div className="flex flex-wrap items-center gap-3">
-      {children}
-      <label className="flex items-center gap-2 text-sm">
-        <span className="text-ink-2">Sort</span>
-        <select
-          className="field w-auto py-1.5"
-          value={sort}
-          onChange={(e) => {
-            const p = new URLSearchParams(params.toString());
-            p.delete("id");
-            p.delete("via");
-            if (e.target.value === "newest") p.delete("sort");
-            else p.set("sort", e.target.value);
-            const s = p.toString();
-            startTransition(() => router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false }));
-          }}
-        >
-          {LISTING_SORT_VALUES.map((k) => (
-            <option key={k} value={k}>
-              {LISTING_SORTS[k]}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="min-w-0 text-lg font-bold md:text-xl">{heading}</h1>
+      <div className="flex shrink-0 items-center gap-3">
+        {children}
+        <label className="hidden items-center gap-2 text-sm md:flex">
+          <span className="text-ink-2">Sort</span>
+          <select className="field w-auto py-1.5" value={sort} onChange={(e) => change(e.target.value)}>
+            {options}
+          </select>
+        </label>
       </div>
     </div>
   );
