@@ -3,7 +3,7 @@
 import { LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { formatMoney } from "@/lib/format";
 import { filterSearchParams, type ListingQuery, withQuery } from "@/lib/listing-filters";
 import { AMENITY_FILTERS, AMENITY_FILTER_VALUES, MIN_ROOMS_FILTERS, OPEN_TO_FILTERS, OPEN_TO_VALUES, type AmenityFilter } from "@/lib/options";
@@ -27,6 +27,8 @@ interface Props {
   resultCount: number;
   /** Signed out: no roommate-preference filter (preferences are for signed-in students only). */
   signedOut?: boolean;
+  /** On a phone, beside the Filters button (Browse: the sort). */
+  phoneTools?: ReactNode;
 }
 
 const PHONE = "(max-width: 767px)";
@@ -37,7 +39,7 @@ const PHONE = "(max-width: 767px)";
  * slider leaves its parameter out, so it is not a filter. On a desktop it is
  * an inline panel; on a phone a bottom sheet behind a sticky bar.
  */
-export function FilterBar({ mode, query, bounds, semesters, emptySemesters, count, resultCount, signedOut = false }: Props) {
+export function FilterBar({ mode, query, bounds, semesters, emptySemesters, count, resultCount, signedOut = false, phoneTools }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
@@ -145,17 +147,20 @@ export function FilterBar({ mode, query, bounds, semesters, emptySemesters, coun
   return (
     <div className="flex flex-col gap-3" data-pending={pending || undefined}>
       <div className="flex items-center justify-between gap-3 md:hidden">
-        <button
-          ref={opener}
-          type="button"
-          className="btn-secondary gap-2 py-2"
-          aria-controls="filterForm"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filters
-          {active && <span className="rounded-full bg-maple px-2 text-xs text-paper">{count}</span>}
-        </button>
+        <div className="flex items-stretch gap-2">
+          <button
+            ref={opener}
+            type="button"
+            className="btn-secondary gap-2 py-2"
+            aria-controls="filterForm"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filters
+            {active && <span className="rounded-full bg-maple px-2 text-xs text-paper">{count}</span>}
+          </button>
+          {phoneTools}
+        </div>
         {viewSwitch}
       </div>
 
