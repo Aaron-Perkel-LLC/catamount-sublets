@@ -4,8 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The alerts popover in a browser (jsdom): it opens from its button, and a
- * tap or click outside it, or Escape, closes it; a tap inside it doesn't.
+ * The alerts popover in a browser (jsdom): it opens from its button. A tap or
+ * click outside lands on a full-screen backdrop that only closes it (so the
+ * listing under the finger isn't opened by the same tap); a tap inside it
+ * doesn't close it; Escape does.
  */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -37,22 +39,29 @@ const open = async () => {
   await act(async () => button().click());
   expect(panel()).not.toBeNull();
 };
-const press = async (target: EventTarget) => {
-  await act(async () => {
-    target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  });
+const backdrop = () => host.querySelector<HTMLElement>("[data-backdrop]");
+const tap = async (target: HTMLElement) => {
+  await act(async () => target.click());
 };
 
 describe("the alerts popover", () => {
-  it("closes on a tap or click outside it", async () => {
+  it("covers the page while open, and a tap outside (on the cover) only closes it", async () => {
+    expect(backdrop()).toBeNull();
     await open();
-    await press(outside);
+    const cover = backdrop()!;
+    expect(cover.className).toContain("fixed");
+    expect(cover.className).toContain("inset-0");
+    const underneath = vi.fn();
+    outside.addEventListener("click", underneath);
+    await tap(cover);
     expect(panel()).toBeNull();
+    expect(backdrop()).toBeNull();
+    expect(underneath).not.toHaveBeenCalled();
   });
 
   it("stays open for a tap inside it", async () => {
     await open();
-    await press(host.querySelector("input")!);
+    await tap(host.querySelector("input")!);
     expect(panel()).not.toBeNull();
   });
 
