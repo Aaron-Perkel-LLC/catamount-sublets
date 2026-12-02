@@ -32,27 +32,19 @@ export function SaveSearchButton({ query, suggestedName, digestOn, savedCount, a
   const [pending, start] = useTransition();
   const panelId = useId();
   const nameId = useId();
-  const wrap = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
 
-  // Like any popover: a tap or click anywhere outside it closes it, and so does Escape (focus back on the button).
+  // Escape closes it, focus back on the button. (A tap or click outside lands on the backdrop below.)
   // Not while a save is in flight, so its answer has somewhere to show.
   useEffect(() => {
     if (!open || pending) return;
-    const away = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setOpen(false);
       opener.current?.focus();
     };
-    document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
+    return () => document.removeEventListener("keydown", esc);
   }, [open, pending]);
 
   // A new filter set (the page re-renders with new props) starts over.
@@ -86,7 +78,7 @@ export function SaveSearchButton({ query, suggestedName, digestOn, savedCount, a
 
   const full = savedCount >= DIGEST.maxSavedSearches;
   return (
-    <div ref={wrap} className="relative">
+    <div className="relative">
       {/* Tinted, not a plain outline, so it reads as an action of its own and not part of the sort beside it. */}
       <button
         ref={opener}
@@ -101,8 +93,13 @@ export function SaveSearchButton({ query, suggestedName, digestOn, savedCount, a
         <span className="md:hidden">Alerts</span>
         <span className="hidden md:inline">Get alerts for this search</span>
       </button>
+      {/*
+       * An invisible layer over the page while it is open, as the filter sheet and the menu have: a tap or click
+       * outside lands here and only closes it, so the listing (or link) under the finger needs a tap of its own.
+       */}
+      {open && <div aria-hidden data-backdrop className="fixed inset-0 z-20" onClick={() => !pending && setOpen(false)} />}
       {open && (
-        <div id={panelId} role="group" aria-label="Get alerts for this search" className="absolute right-0 z-20 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-2xl border border-line bg-paper p-4 shadow-lg">
+        <div id={panelId} role="group" aria-label="Get alerts for this search" className="absolute right-0 z-30 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-2xl border border-line bg-paper p-4 shadow-lg">
           {full ? (
             <p className="text-sm text-ink-2">
               You have {DIGEST.maxSavedSearches} saved searches, the most there can be.{" "}
