@@ -2,7 +2,8 @@
 
 import { Bed, Calendar, Mail, MapPin, Pencil, Phone, Share2, UserRound, Users, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { type MouseEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatMiles } from "@/lib/distance-format";
 import { priceLines, roomsChip } from "@/lib/price";
 import type { EventSource } from "@/lib/options";
@@ -36,6 +37,7 @@ export function ListingModal({
   onClose: () => void;
   actions?: ReactNode;
 }) {
+  const router = useRouter();
   const [panel, setPanel] = useState<"email" | "phone" | null>(null);
   const { open: openShare } = useShareSheet();
   const share = () => openShare({ url: listing.shareUrl, price: priceLines(listing).short, semester: listing.semesterLabel, listingId: listing.id, source });
@@ -73,6 +75,17 @@ export function ListingModal({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // The admin's way to the poster's page: close the view first (its history entry has to be popped, or the page lands under it), then go.
+  const toPoster = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    const go = () => router.push(`/admin/listings/${listing.id}/poster`);
+    const pushed = Boolean(history.state?.listing);
+    if (pushed) window.addEventListener("popstate", go, { once: true });
+    onClose();
+    if (!pushed) go();
+  };
 
   const price = <PriceTag listing={listing} />;
   const chip = roomsChip(listing);
@@ -130,7 +143,15 @@ export function ListingModal({
                     {price}
                     <p className="text-sm text-ink-2">{facts}</p>
                     <p className="text-sm text-ink-3">
-                      Posted by {listing.posterName ?? "the poster"} · {listing.postedAgo}
+                      Posted by{" "}
+                      {viewer.isAdmin ? (
+                        <a href={`/admin/listings/${listing.id}/poster`} className="underline underline-offset-2 hover:text-lake" onClick={toPoster}>
+                          {listing.posterName ?? "the poster"}
+                        </a>
+                      ) : (
+                        (listing.posterName ?? "the poster")
+                      )}{" "}
+                      · {listing.postedAgo}
                     </p>
                     {listing.confirmedAvailable && <p className="text-sm font-bold text-included-ink">Confirmed available {listing.confirmedAvailable}</p>}
                   </div>

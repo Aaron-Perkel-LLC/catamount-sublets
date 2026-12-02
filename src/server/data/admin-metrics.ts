@@ -273,9 +273,10 @@ export interface ListingNumbers {
 /**
  * Per listing id, including deleted listings that still have events (their
  * events outlive them). Reads only the range and the last 14 days; who
- * converted is worked out once per (listing, person), then joined.
+ * converted is worked out once per (listing, person), then joined. With
+ * `listingId`, that one listing only.
  */
-export async function listingNumbers(db: DbOrTx, r: ResolvedRange): Promise<Map<number, ListingNumbers>> {
+export async function listingNumbers(db: DbOrTx, r: ResolvedRange, listingId?: number): Promise<Map<number, ListingNumbers>> {
   const rows = await all<{ id: number; views: number; contacts: number; shares: number; arrivals: number; views14: number; converted: number | null }>(
     db,
     sql`with e as (
@@ -283,6 +284,7 @@ export async function listingNumbers(db: DbOrTx, r: ResolvedRange): Promise<Map<
                  ${within(listingEvents.createdAt, r)} as cur
           from ${listingEvents}
           where ${listingEvents.createdAt} >= least(${ts(r.start)}, now() - interval '14 days')
+            ${listingId === undefined ? sql`` : sql`and ${listingEvents.listingId} = ${listingId}`}
         ), conv as (
           select id, count(*)::int as n from (
             select id, actor from e where cur group by id, actor
