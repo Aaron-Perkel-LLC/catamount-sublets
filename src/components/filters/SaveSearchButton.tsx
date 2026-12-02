@@ -2,7 +2,7 @@
 
 import { Bell, BellRing } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { DIGEST } from "@/config/site";
 import { digestWhen } from "@/lib/digest";
 import { saveSearchAction } from "@/server/actions/digest";
@@ -32,6 +32,28 @@ export function SaveSearchButton({ query, suggestedName, digestOn, savedCount, a
   const [pending, start] = useTransition();
   const panelId = useId();
   const nameId = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+
+  // Like any popover: a tap or click anywhere outside it closes it, and so does Escape (focus back on the button).
+  // Not while a save is in flight, so its answer has somewhere to show.
+  useEffect(() => {
+    if (!open || pending) return;
+    const away = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      opener.current?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open, pending]);
 
   // A new filter set (the page re-renders with new props) starts over.
   const [forQuery, setForQuery] = useState(query);
@@ -64,9 +86,10 @@ export function SaveSearchButton({ query, suggestedName, digestOn, savedCount, a
 
   const full = savedCount >= DIGEST.maxSavedSearches;
   return (
-    <div className="relative">
+    <div ref={wrap} className="relative">
       {/* Tinted, not a plain outline, so it reads as an action of its own and not part of the sort beside it. */}
       <button
+        ref={opener}
         type="button"
         className="inline-flex items-center gap-1.5 rounded-full border border-notice-line bg-notice-tint px-3 py-1.5 text-sm font-bold text-notice-ink hover:border-lake"
         aria-label="Get alerts for this search"
