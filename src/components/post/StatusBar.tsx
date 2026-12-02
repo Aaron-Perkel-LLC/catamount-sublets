@@ -57,7 +57,8 @@ export function StatusBar({
         <p className="text-xs text-ink-3">{stats}</p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
-        <Link href={`/listing/${listingId}`} className="btn-secondary gap-2 py-2">
+        {/* Where /listing/<id> sends anyone signed in, without the hop: Browse's loading screen shows at once. */}
+        <Link href={`/browse?id=${listingId}`} className="btn-secondary gap-2 py-2">
           <Eye className="h-4 w-4" aria-hidden /> View listing
         </Link>
         {state.tone === "live" && (

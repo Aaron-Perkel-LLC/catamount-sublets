@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { LinkPending } from "@/components/LinkPending";
 import type { PublicListing } from "@/server/data/public-listings";
 import { Gallery } from "./Gallery";
 import { PublicListingDetails } from "./PublicListingDetails";
@@ -62,8 +63,10 @@ export function PublicListingModal({ listing, onClose }: { listing: PublicListin
           <button ref={closeBtn} type="button" onClick={onClose} aria-label="Close listing" className="rounded-lg p-2 hover:bg-line-light">
             <X aria-hidden />
           </button>
-          <Link href={`/listing/${listing.id}`} className="link px-2 text-sm">
+          {/* The listing page has no loading screen (it would cost its 404), so a slow answer shows here instead. */}
+          <Link href={`/listing/${listing.id}`} className="link relative px-2 text-sm">
             Open as a page
+            <LinkPending className="inset-x-2 -bottom-0.5 h-0.5 rounded-full text-lake/50" />
           </Link>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
