@@ -100,6 +100,13 @@ export const listings = pgTable(
      */
     signedInOnly: boolean().notNull().default(false),
     /**
+     * Community accounts (addresses outside the schools) may message the
+     * poster through the site relay (src/server/services/poster-message.ts).
+     * The poster turns it off on My post; Stop email does not. Migration
+     * 0017; on for every listing.
+     */
+    acceptsOutsideMessages: boolean().notNull().default(true),
+    /**
      * The approximate area's center, a fixed offset of the true point
      * (src/server/geo-fuzz.ts), stored because the signed-out distance
      * filter and sort run on it in SQL and a migration cannot hold the

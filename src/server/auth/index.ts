@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
+import type { AccountTier } from "@/lib/auth-allow";
 import { type Auth, buildAuth } from "./config";
 
 let auth: Auth | undefined;
@@ -19,22 +20,27 @@ export interface SessionUser {
   email: string;
   name: string;
   role: "user" | "admin";
+  /** "student" or "community"; anything else reads as community (fails closed). What a viewer may see is getViewer()'s call (src/server/viewer.ts). */
+  tier: AccountTier;
   legacyNetid: string | null;
 }
 
-/** The signed-in person, or null. Banned accounts have no session. Once per request (layout, metadata and page all ask). */
+/** The signed-in person, or null, read from the database (not the cookie cache). Banned accounts have no session. Once per request (layout, metadata and page all ask). */
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   // headers() first: at build time it marks the page dynamic before anything builds the auth instance (which has no secret then).
   const requestHeaders = await headers();
   const a = await getAuth();
-  const session = await a.api.getSession({ headers: requestHeaders });
+  // Never the five-minute signed cookie cache: a ban, a deleted session or a changed tier (phase 31) must
+  // take effect on the next request, not up to five minutes later. One indexed read per request.
+  const session = await a.api.getSession({ headers: requestHeaders, query: { disableCookieCache: true } });
   if (!session) return null;
-  const u = session.user as typeof session.user & { role?: string; legacyNetid?: string | null };
+  const u = session.user as typeof session.user & { role?: string; tier?: string; legacyNetid?: string | null };
   return {
     id: u.id,
     email: u.email,
     name: u.name,
     role: u.role === "admin" ? "admin" : "user",
+    tier: u.tier === "student" ? "student" : "community",
     legacyNetid: u.legacyNetid ?? null,
   };
 });

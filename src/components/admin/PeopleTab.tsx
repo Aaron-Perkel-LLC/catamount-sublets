@@ -43,7 +43,7 @@ export function PeopleTab({
 }) {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
-  const { pending, start, ban, mail, remove } = usePersonActions({ note: setNote });
+  const { pending, start, ban, mail, tier, remove } = usePersonActions({ note: setNote });
   // People ticked to be emailed together: another way into Email's composer.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const { href } = useAdmin();
@@ -96,6 +96,11 @@ export function PeopleTab({
             </Link>
             {p.role === "admin" && <Pill tone="info">Admin</Pill>}
             {p.legacyNetid && <Pill>Migrated</Pill>}
+            {p.role !== "admin" && p.tier === "community" && (
+              <Pill tone="warn" title="Signed in with an address outside the schools: sees the public board, can message posters, can't post">
+                Community
+              </Pill>
+            )}
             {p.banned && (
               <Pill tone="bad" title={p.banReason ?? ""}>
                 Banned
@@ -141,6 +146,7 @@ export function PeopleTab({
             items={[
               { label: p.banned ? "Unban" : "Ban…", run: () => ban(p) },
               { label: p.noEmail ? "Allow email" : "Stop email", run: () => mail(p) },
+              { label: p.tier === "student" ? "Make community" : "Make student", run: () => tier(p) },
               { label: "Delete…", danger: true, run: () => remove(p) },
             ]}
           />

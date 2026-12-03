@@ -1,9 +1,9 @@
-import { and, asc, count, desc, inArray } from "drizzle-orm";
+import { asc, count, desc, inArray } from "drizzle-orm";
 import type { DbOrTx } from "@/db";
 import { listingPhotos, listings } from "@/db/schema";
 import { semesterLabel } from "@/lib/semesters";
 import { boardSemesters } from "./semesters";
-import { publicListingWhere, signedOutAudienceWhere } from "./visibility";
+import { audienceWhere, publicListingWhere } from "./visibility";
 
 export interface LandingBoard {
   /** Cover thumbnails of the newest listings on the signed-out board (a listing kept to signed-in students never shows here). */
@@ -26,11 +26,11 @@ export async function landingBoard(db: DbOrTx): Promise<LandingBoard> {
     db
       .select({ id: listings.id })
       .from(listings)
-      .where(and(publicListingWhere(), signedOutAudienceWhere()))
+      .where(audienceWhere("public"))
       .orderBy(desc(listings.id))
       .limit(12),
     // The semesters of the signed-out board: everyone sees this page, and a semester only signed-in-only listings run for stays unnamed.
-    boardSemesters(db, "signed-out"),
+    boardSemesters(db, "public"),
   ]);
   const ids = open.map((l) => l.id);
   // Each listing's first photo (DISTINCT ON keeps the first row per listing in this order); a listing with no photo has none.

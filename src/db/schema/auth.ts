@@ -12,6 +12,8 @@ import {
   index,
   check,
 } from "drizzle-orm/pg-core";
+import { ACCOUNT_TIERS } from "@/lib/auth-allow";
+import { inList } from "./helpers";
 
 export const user = pgTable(
   "user",
@@ -42,8 +44,20 @@ export const user = pgTable(
     /** When Stop email was last turned on, and how: `admin`, or `unsubscribe` (the one-click link in a group email). Null while it is off. */
     noEmailAt: timestamp("no_email_at", { withTimezone: true, mode: "date" }),
     noEmailSource: text("no_email_source"),
+    /**
+     * "student" (a school address in SCHOOLS, the admin's own, or an approved
+     * access request: full listings and posting) or "community" (any other
+     * address: the signed-out view, saved searches, the message relay). Set
+     * from assertEmailAllowed() when the account is created; the admin can
+     * change it. The default is the lesser tier, so a path that forgets to
+     * set it fails closed. Migration 0017 made every account before it a student.
+     */
+    tier: text("tier").default("community").notNull(),
   },
-  (table) => [check("user_email_lowercase_check", sql`${table.email} = lower(${table.email})`)],
+  (table) => [
+    check("user_email_lowercase_check", sql`${table.email} = lower(${table.email})`),
+    check("user_tier_check", inList(table.tier, ACCOUNT_TIERS)),
+  ],
 );
 
 export const session = pgTable(

@@ -32,15 +32,34 @@ export const isEmailAddress = (v: string) => EMAIL.test(v);
  * a group worked out again when it is sent. An address may be half-typed in
  * a draft; emailToSend below is what Send requires.
  */
+/**
+ * Which accounts a group reaches (phase 31): students, community accounts
+ * (addresses outside the schools), or both. Every group but hand-picked
+ * people says it, so "all accounts" never quietly reaches community
+ * accounts. A draft saved before phase 31 has none and reads as students,
+ * which is all any account was then.
+ */
+export const GROUP_TIERS = ["student", "community", "everyone"] as const;
+export type GroupTier = (typeof GROUP_TIERS)[number];
+export const GROUP_TIER_LABELS: Record<GroupTier, string> = { student: "Students", community: "Community accounts", everyone: "Students and community" };
+const groupTier = z.enum(GROUP_TIERS).default("student");
+
 export const emailAudience = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("address"), email: z.string().trim().toLowerCase().max(EMAIL_LIMITS.email, "That address is too long.") }),
-  z.object({ kind: z.literal("board") }),
-  z.object({ kind: z.literal("semester"), code: z.string().trim().min(1).max(40) }),
-  z.object({ kind: z.literal("everyone") }),
-  z.object({ kind: z.literal("no_listing") }),
+  z.object({ kind: z.literal("board"), tier: groupTier }),
+  z.object({ kind: z.literal("semester"), code: z.string().trim().min(1).max(40), tier: groupTier }),
+  z.object({ kind: z.literal("everyone"), tier: groupTier }),
+  z.object({ kind: z.literal("no_listing"), tier: groupTier }),
   z.object({ kind: z.literal("people"), userIds: z.array(z.string().uuid()).max(EMAIL_LIMITS.people) }),
 ]);
 export type EmailAudience = z.infer<typeof emailAudience>;
+/** The groups that say which accounts (everything but one address and hand-picked people). */
+export type TieredAudience = Extract<EmailAudience, { tier: GroupTier }>;
+const TIERED_KINDS: readonly string[] = ["board", "semester", "everyone", "no_listing"];
+/** By kind, never by whether a `tier` is present: an email saved before phase 31 has none and must still be narrowed (to students). */
+export const isTiered = (a: EmailAudience): a is TieredAudience => TIERED_KINDS.includes(a.kind);
+/** The tier a stored audience asks for; an old row without one is students. */
+export const tierOf = (a: TieredAudience): GroupTier => ((GROUP_TIERS as readonly string[]).includes(a.tier as string) ? a.tier : "student");
 export const isGroup = (a: EmailAudience): boolean => a.kind !== "address";
 
 const body = z.string().transform((v) => v.replace(/\r\n?/g, "\n"));
@@ -76,6 +95,11 @@ export const emailToSend = z
 
 /** A group as the log and the composer name it; a semester by its name when there is one to hand. */
 export function audienceLabel(a: EmailAudience, semesterNames: ReadonlyMap<string, string> = new Map()): string {
+  const base = baseLabel(a, semesterNames);
+  return isTiered(a) ? `${base} · ${GROUP_TIER_LABELS[tierOf(a)]}` : base;
+}
+
+function baseLabel(a: EmailAudience, semesterNames: ReadonlyMap<string, string>): string {
   switch (a.kind) {
     case "address":
       return a.email;
@@ -84,7 +108,7 @@ export function audienceLabel(a: EmailAudience, semesterNames: ReadonlyMap<strin
     case "semester":
       return `${semesterNames.get(a.code) ?? a.code} posters`;
     case "everyone":
-      return "Everyone with an account";
+      return "All accounts";
     case "no_listing":
       return "Accounts without a listing";
     case "people":

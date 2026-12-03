@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ALLOWED_EMAIL_DOMAINS, SITE } from "@/config/site";
+import { ACCESS, SITE } from "@/config/site";
 import { backHref } from "@/lib/back-link";
 import { SITE_TIME_ZONE } from "@/lib/dates";
 
@@ -12,7 +12,6 @@ const LAST_UPDATED = "2026-12-01";
 /** What the site keeps, who sees it, and how to get rid of it. Plain words, no legalese. */
 export default async function PrivacyPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
   const { from } = await searchParams;
-  const domains = ALLOWED_EMAIL_DOMAINS.map((d) => `@${d}`).join(" or ");
   // Noon UTC is the same calendar day in Eastern time.
   const lastUpdated = new Date(`${LAST_UPDATED}T12:00:00Z`).toLocaleDateString("en-US", {
     timeZone: SITE_TIME_ZONE,
@@ -45,7 +44,15 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
       </section>
       <section className="flex flex-col gap-3 text-ink-2">
         <h2 className="text-lg font-bold text-ink">What we keep</h2>
-        <p>Your {domains} email address, used to sign you in with a one-time code. No password is ever stored.</p>
+        <p>
+          Your email address, used to sign you in with a one-time code. No password is ever stored. A school address ({ACCESS.audience})
+          can post and see every listing in full; any other address sees what signed-out visitors see and can message posters.
+        </p>
+        <p>
+          If you message a poster through the site: your message, your name and email, which listing it was about, and when. The poster
+          gets your name and email with the message so they can reply to you directly. We keep messages for 180 days to deal with abuse,
+          then delete them; they also go when either account is deleted.
+        </p>
         <p>
           {SITE.operator} may occasionally email you about this site, such as news about it, or about another product it makes. Every
           email like that has an unsubscribe link, and one click stops them all. Sign-in codes still come, because you ask for those.
@@ -64,7 +71,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
           listing or your account is gone (the listing&apos;s number and the one-way code, no name or email), so the totals add up.
         </p>
         <p>
-          If you ask us to add your school or to let you in: the name, email address and message you send, and our reply. Both are kept
+          If you ask us to add your school or to let you post: the name, email address and message you send, and our reply. Both are kept
           as a record of the conversation and used for nothing else. Anyone can ask for them to be deleted: email{" "}
           <a href={`mailto:${SITE.supportEmail}`} className="link">
             {SITE.supportEmail}
@@ -92,23 +99,24 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
       </section>
       <section className="flex flex-col gap-3 text-ink-2">
         <h2 className="text-lg font-bold text-ink">Who sees it</h2>
-        <p>Signed-in students see listings in full.</p>
+        <p>{ACCESS.audience} (and addresses the admin has approved) see listings in full once signed in.</p>
         <p>
-          Anyone can see a listing without signing in, unless it is kept to signed-in students. They see its photos, the rent and whether
+          Anyone can see a listing without signing in, unless it is kept to students. So can anyone signed in with another address (a
+          community account): they see exactly what a signed-out visitor sees. They see its photos, the rent and whether
           it is negotiable (for a listing of several rooms, whether the rent is per room or for the whole place, and the rent per room),
           the semesters, its size (how many rooms are sublet, bedrooms, bathrooms and how many roommates), who pays for which utilities and the
           estimated monthly cost if the poster gave one, its amenities, how long ago it was posted, and a circle of about 150 m that
           contains the place, with the neighborhood the circle falls in and its distance from campus. Never the address, the exact spot,
-          the description, the poster&apos;s name or how to reach them: those are shown only to signed-in students.
+          the description, the poster&apos;s name or how to reach them: those are shown only to students.
         </p>
         <p>
           Search engines can list those public listings. Each one is in the site&apos;s sitemap and may turn up in search results, showing
-          only what is listed above. A listing that is paused, taken, deleted or kept to signed-in students leaves the sitemap at once; a
+          only what is listed above. A listing that is paused, taken, deleted or kept to students leaves the sitemap at once; a
           search engine&apos;s own copy can take longer to go.
         </p>
         <p>
           Every listing is public in this way, and its poster has no switch to change that: only the site&apos;s admin can keep one to
-          signed-in students, so email{" "}
+          students, so email{" "}
           <a href={`mailto:${SITE.supportEmail}`} className="link">
             {SITE.supportEmail}
           </a>{" "}
@@ -117,7 +125,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
         <p>
           A share link and its preview show the listing&apos;s first photo, the price (per room, with
           the whole-place total when that is what the poster gave) and whether it is negotiable, the semester, size (rooms included) and
-          distance from campus, nothing else. That is true of any listing that is up, including one kept to signed-in students.
+          distance from campus, nothing else. That is true of any listing that is up, including one kept to students.
         </p>
         <p>The site&apos;s admin can see every listing and the email addresses of people who signed in, to run the site. Nothing is sold or shared with anyone.</p>
       </section>

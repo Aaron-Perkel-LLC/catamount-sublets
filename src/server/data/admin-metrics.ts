@@ -20,7 +20,7 @@ import { easternDayStart, SITE_TIME_ZONE } from "@/lib/dates";
 import { FINAL_OUTCOMES } from "@/lib/listing-outcome";
 import { CONTACT_EVENT_TYPES } from "@/lib/options";
 import { type BySegment, emptySegments, type ViewerSegment } from "@/lib/viewer-segment";
-import { publicListingWhere, signedOutAudienceWhere } from "./visibility";
+import { publicAudienceWhere, publicListingWhere } from "./visibility";
 import { segmentSql } from "./viewer-segment";
 
 /**
@@ -84,7 +84,7 @@ export interface Overview {
   /** Contact taps, raw (copy, open mail app, dial, text…). */
   taps: Pair;
   /** Signed-in people who viewed a listing, per listing: what the contact rate divides by (signed-out visitors can't get in touch). */
-  signedInViewers: Pair;
+  studentViewers: Pair;
   shareArrivals: Record<ViewerSegment, Pair>;
   savedSearches: { total: number; added: Pair };
   digest: { subscribed: number; joined: Pair; left: Pair };
@@ -99,7 +99,7 @@ export async function overviewMetrics(db: DbOrTx, r: ResolvedRange): Promise<Ove
   const [board, posted, accounts, events, segments, searches, digest, outcomes] = await Promise.all([
     one<{ open: number; public: number; students: number }>(
       db,
-      sql`select count(*)::int as open, count(*) filter (where ${signedOutAudienceWhere()})::int as public, count(*) filter (where ${listings.signedInOnly})::int as students
+      sql`select count(*)::int as open, count(*) filter (where ${publicAudienceWhere()})::int as public, count(*) filter (where ${listings.signedInOnly})::int as students
           from ${listings} where ${publicListingWhere()}`,
     ),
     one<{ c: number; p: number }>(db, sql`select count(*) filter (where ${cur(listings.postedAt)})::int as c, count(*) filter (where ${prev(listings.postedAt)})::int as p from ${listings} where not ${listings.legacyImport}`),
@@ -115,8 +115,8 @@ export async function overviewMetrics(db: DbOrTx, r: ResolvedRange): Promise<Ove
             count(distinct ${listingEvents.listingId} || ':' || ${listingEvents.actorKey}) filter (where ${listingEvents.type} in (${contactIn}) and ${prev(at)})::int as cp,
             count(*) filter (where ${listingEvents.type} in (${contactIn}) and ${cur(at)})::int as tc,
             count(*) filter (where ${listingEvents.type} in (${contactIn}) and ${prev(at)})::int as tp,
-            count(distinct ${listingEvents.listingId} || ':' || ${listingEvents.actorKey}) filter (where ${listingEvents.type} = 'listing_open' and not ${listingEvents.signedOut} and ${cur(at)})::int as vc,
-            count(distinct ${listingEvents.listingId} || ':' || ${listingEvents.actorKey}) filter (where ${listingEvents.type} = 'listing_open' and not ${listingEvents.signedOut} and ${prev(at)})::int as vp
+            count(distinct ${listingEvents.listingId} || ':' || ${listingEvents.actorKey}) filter (where ${listingEvents.type} = 'listing_open' and ${segmentSql()} = 'student' and ${cur(at)})::int as vc,
+            count(distinct ${listingEvents.listingId} || ':' || ${listingEvents.actorKey}) filter (where ${listingEvents.type} = 'listing_open' and ${segmentSql()} = 'student' and ${prev(at)})::int as vp
           from ${listingEvents} where ${at} >= ${since(r)} and ${at} < ${ts(r.end)}`,
     ),
     all<{ seg: ViewerSegment; type: string; c: number; p: number }>(
@@ -162,7 +162,7 @@ export async function overviewMetrics(db: DbOrTx, r: ResolvedRange): Promise<Ove
     views: bySeg("listing_open"),
     contacts: pair(r, events.cc, events.cp),
     taps: pair(r, events.tc, events.tp),
-    signedInViewers: pair(r, events.vc, events.vp),
+    studentViewers: pair(r, events.vc, events.vp),
     shareArrivals: bySeg("share_arrival"),
     savedSearches: { total: Number(searches.total), added: pair(r, searches.c, searches.p) },
     digest: { subscribed: Number(digest.on), joined: pair(r, digest.jc, digest.jp), left: pair(r, digest.lc, digest.lp) },

@@ -120,6 +120,13 @@
       "when": 1795574204501,
       "tag": "0016_complete_paper_doll",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796045344438,
+      "tag": "0017_community",
+      "breakpoints": true
     }
   ]
 }

@@ -56,7 +56,7 @@ beforeEach(() => {
   return () => vi.unstubAllEnvs();
 });
 
-const FALL = { kind: "semester", code: "fall26" } as const;
+const FALL = { kind: "semester", code: "fall26", tier: "everyone" } as const;
 const draft = (audience: Parameters<typeof createDraft>[2]["audience"], more: Partial<Parameters<typeof createDraft>[2]> = {}) => createDraft(db, admin.id, { audience, subject: "Fall listings come down", body: "Hi {name},\n\nThey come down on Friday.", ...more });
 const checkFor = async (id: number) => email.checkOf((await getEmail(db, id))!);
 const send = async (id: number, input: Partial<import("@/server/services/email").SendInput> = {}) => email.startSend(db, admin.id, id, { check: await checkFor(id), typed: null, sendAnyway: false, ...input });
@@ -73,17 +73,41 @@ describe("who an audience comes to", () => {
       ["quiet@uvm.edu", "stop_email"],
       ["gone@uvm.edu", "banned"],
     ]);
-    const everyone = await email.resolveAudience(db, { kind: "everyone" });
+    const everyone = await email.resolveAudience(db, { kind: "everyone", tier: "everyone" });
     expect(everyone.to.map((x) => x.email).sort()).toEqual(["boss@uvm.edu", "priya@uvm.edu", "sam@uvm.edu", "seeker@uvm.edu", "taylor@uvm.edu"]);
     expect(everyone.to.find((x) => x.email === "seeker@uvm.edu")?.posted).toBe(false);
-    const noListing = await email.resolveAudience(db, { kind: "no_listing" });
+    const noListing = await email.resolveAudience(db, { kind: "no_listing", tier: "everyone" });
     expect(noListing.to.map((x) => [x.email, x.posted])).toEqual(everyone.to.filter((x) => !x.posted).map((x) => [x.email, false]));
     expect(noListing.to.map((x) => x.email)).toContain("seeker@uvm.edu");
     expect([...noListing.to, ...noListing.leftOut].every((x) => !x.posted)).toBe(true);
     expect((await email.resolveAudience(db, { kind: "people", userIds: [p.sam, p.gone, p.sam] })).to.map((x) => x.email)).toEqual(["sam@uvm.edu"]);
     expect((await email.resolveAudience(db, { kind: "people", userIds: [] })).to).toEqual([]);
     // The board needs a photo; nobody here has one.
-    expect((await email.resolveAudience(db, { kind: "board" })).to).toEqual([]);
+    expect((await email.resolveAudience(db, { kind: "board", tier: "everyone" })).to).toEqual([]);
+  });
+
+  it("narrows every group to the accounts it says: students by default, community accounts, or both; hand-picked people stay as picked", async () => {
+    // Everyone seeded above has the column default, community; make them students as 0017 does, then add one real community account.
+    await db.update(s.user).set({ tier: "student" });
+    const [c] = await db.insert(s.user).values({ email: "robin@gmail.com", name: "robin", firstName: "Robin", lastName: "Lee", tier: "community" }).returning({ id: s.user.id });
+    try {
+      const emails = async (a: EmailAudience) => (await email.resolveAudience(db, a)).to.map((x) => x.email).sort();
+      expect(await emails({ kind: "everyone", tier: "student" })).not.toContain("robin@gmail.com");
+      expect(await emails({ kind: "everyone", tier: "student" })).toContain("sam@uvm.edu");
+      expect(await emails({ kind: "everyone", tier: "community" })).toEqual(["robin@gmail.com"]);
+      expect(await emails({ kind: "everyone", tier: "everyone" })).toEqual(expect.arrayContaining(["robin@gmail.com", "sam@uvm.edu"]));
+      expect(await emails({ kind: "no_listing", tier: "student" })).not.toContain("robin@gmail.com");
+      expect(await emails({ kind: "no_listing", tier: "community" })).toEqual(["robin@gmail.com"]);
+      expect(await emails({ ...FALL, tier: "community" })).toEqual([]);
+      // A community account isn't "left out" of a students-only group: it was never in it.
+      expect((await email.resolveAudience(db, { kind: "everyone", tier: "student" })).leftOut.map((x) => x.email)).not.toContain("robin@gmail.com");
+      // An email saved before phase 31 has no tier: students, never community accounts.
+      expect(await emails({ kind: "everyone" } as unknown as EmailAudience)).not.toContain("robin@gmail.com");
+      expect(await emails({ kind: "people", userIds: [c.id] })).toEqual(["robin@gmail.com"]);
+    } finally {
+      await db.delete(s.user).where(eq(s.user.id, c.id));
+      await db.update(s.user).set({ tier: "community" });
+    }
   });
 
   it("sends a group it no longer knows (a retired kind in an old row) to nobody, never to everyone", async () => {
@@ -151,7 +175,7 @@ describe("sending to a group", () => {
 
     expect(await send(id, { typed: 2 })).toEqual({ ok: true, data: { already: false, queued: 2, leftOut: 2 } });
     expect(sentInTests).toHaveLength(0); // nothing goes until it is drained
-    expect(await getEmail(db, id)).toMatchObject({ status: "sending", sender: "group", toLabel: "Fall 2026 posters" });
+    expect(await getEmail(db, id)).toMatchObject({ status: "sending", sender: "group", toLabel: "Fall 2026 posters · Students and community" });
     // A second Send, from another tab or a double press, finds it gone and does nothing.
     expect(await send(id, { typed: 2 })).toEqual({ ok: true, data: { already: true, queued: 0, leftOut: 0 } });
     expect(await saveDraft(db, id, { subject: "Changed", body: "x", audience: FALL, resolve: null })).toBe(false);
@@ -407,7 +431,7 @@ describe("unsubscribing and deleting an account", () => {
     expect(await email.announceUnsubscribe(db, "nope", "page")).toEqual({ ok: false });
     const { signDigestUnsubscribe } = await import("@/server/digest-token");
     expect(await email.announceUnsubscribe(db, signDigestUnsubscribe(p.sam), "page")).toEqual({ ok: false });
-    expect((await email.resolveAudience(db, { kind: "everyone" })).leftOut.map((x) => x.email)).toContain("seeker@uvm.edu");
+    expect((await email.resolveAudience(db, { kind: "everyone", tier: "everyone" })).leftOut.map((x) => x.email)).toContain("seeker@uvm.edu");
     // The admin lifting it clears how it was set.
     await setNoEmail(db, p.seeker, false);
     const [back] = await db.select({ source: s.user.noEmailSource, at: s.user.noEmailAt }).from(s.user).where(eq(s.user.id, p.seeker));

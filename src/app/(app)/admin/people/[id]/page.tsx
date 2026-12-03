@@ -85,6 +85,11 @@ export default async function AdminPerson({ params, searchParams }: { params: Pr
             <h2 className={`text-xl leading-7 font-bold ${p.name ? "text-ink" : "break-all text-ink-2"}`}>{p.name ?? p.email}</h2>
             {p.role === "admin" && <Pill tone="info">Admin</Pill>}
             {p.legacyNetid && <Pill>Migrated</Pill>}
+            {p.role !== "admin" && p.tier === "community" && (
+              <Pill tone="warn" title="Signed in with an address outside the schools: sees the public board, can message posters, can't post">
+                Community
+              </Pill>
+            )}
             {p.banned && <Pill tone="bad">Banned</Pill>}
             {p.noEmail && <Pill>No email</Pill>}
           </div>
@@ -93,7 +98,7 @@ export default async function AdminPerson({ params, searchParams }: { params: Pr
             Joined {shortDate(p.createdAt, now)} ({postedAgo(p.createdAt, now)}) · last seen {p.lastSeenAt ? postedAgo(p.lastSeenAt, now) : "never"}
           </p>
         </div>
-        <PersonActions person={{ id: p.id, email: p.email, name: p.name, banned: p.banned, noEmail: p.noEmail }} canManage={p.id !== me.id && p.role !== "admin"} />
+        <PersonActions person={{ id: p.id, email: p.email, name: p.name, banned: p.banned, noEmail: p.noEmail, tier: p.tier }} canManage={p.id !== me.id && p.role !== "admin"} />
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">

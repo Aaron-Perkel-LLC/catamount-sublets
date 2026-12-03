@@ -27,6 +27,8 @@ export interface PersonProfile {
   firstName: string | null;
   lastName: string | null;
   role: "admin" | "user";
+  /** Student (a school address, or approved) or community (any other address). */
+  tier: "student" | "community";
   banned: boolean;
   banReason: string | null;
   noEmail: boolean;
@@ -107,6 +109,7 @@ export async function personProfile(db: DbOrTx, userId: string, r: ResolvedRange
     firstName: p.firstName,
     lastName: p.lastName,
     role: p.role === "admin" ? "admin" : "user",
+    tier: p.tier === "student" ? "student" : "community",
     banned: Boolean(p.banned),
     banReason: p.banReason ?? null,
     noEmail: p.noEmail,

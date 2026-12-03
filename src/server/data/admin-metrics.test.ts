@@ -78,11 +78,11 @@ describe("overviewMetrics", () => {
     expect(o.board).toEqual({ open: 1, public: 0, studentsOnly: 1 });
     expect(o.newListings).toEqual({ cur: 1, prev: 0 });
     expect(o.newAccounts).toEqual({ cur: 1, prev: 1 }); // the migrated account is not new
-    expect(o.views).toEqual({ signed_in: { cur: 3, prev: 1 }, signed_out: { cur: 1, prev: 0 } });
+    expect(o.views).toEqual({ student: { cur: 3, prev: 1 }, anonymous: { cur: 1, prev: 0 }, community: { cur: 0, prev: 0 } });
     expect(o.contacts).toEqual({ cur: 2, prev: 1 }); // a on open, e on the deleted one
     expect(o.taps).toEqual({ cur: 3, prev: 1 });
-    expect(o.signedInViewers).toEqual({ cur: 3, prev: 1 });
-    expect(o.shareArrivals.signed_out).toEqual({ cur: 1, prev: 0 });
+    expect(o.studentViewers).toEqual({ cur: 3, prev: 1 });
+    expect(o.shareArrivals.anonymous).toEqual({ cur: 1, prev: 0 });
     expect(o.savedSearches).toEqual({ total: 1, added: { cur: 1, prev: 0 } });
     expect(o.digest).toEqual({ subscribed: 0, joined: { cur: 0, prev: 0 }, left: { cur: 1, prev: 0 } });
     expect(o.outcomes).toEqual({ answered: { cur: 1, prev: 0 }, throughSite: { cur: 1, prev: 0 } });
@@ -91,7 +91,7 @@ describe("overviewMetrics", () => {
   it("has no previous period since cutover", async () => {
     const o = await overviewMetrics(db, resolveRange({ range: "cutover" }, NOW));
     expect(o.newListings.prev).toBeNull();
-    expect(o.views.signed_in.cur).toBe(4);
+    expect(o.views.student.cur).toBe(4);
   });
 });
 
@@ -100,16 +100,16 @@ describe("series and breakdowns", () => {
     const days = await activitySeries(db, r7);
     expect(days.map((d) => d.day)).toEqual(["2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18"]);
     const by = Object.fromEntries(days.map((d) => [d.day, d]));
-    expect(by["2026-11-17"]).toMatchObject({ views: { signed_in: 1, signed_out: 0 }, contacts: 1 });
-    expect(by["2026-11-18"]).toMatchObject({ views: { signed_in: 1, signed_out: 0 }, contacts: 0 });
-    expect(by["2026-11-16"].views.signed_out).toBe(1);
-    expect(by["2026-11-15"]).toMatchObject({ views: { signed_in: 1 }, contacts: 1 });
+    expect(by["2026-11-17"]).toMatchObject({ views: { student: 1, anonymous: 0, community: 0 }, contacts: 1 });
+    expect(by["2026-11-18"]).toMatchObject({ views: { student: 1, anonymous: 0, community: 0 }, contacts: 0 });
+    expect(by["2026-11-16"].views.anonymous).toBe(1);
+    expect(by["2026-11-15"]).toMatchObject({ views: { student: 1 }, contacts: 1 });
   });
 
   it("weekly buckets start on Monday", async () => {
     const weeks = await activitySeries(db, resolveRange({ range: "custom", from: "2026-10-09", to: "2026-12-31" }, new Date("2027-01-02T17:00:00Z")));
     const w = weeks.find((x) => x.day === "2026-11-16")!;
-    expect(w.views.signed_in + w.views.signed_out).toBe(3); // 16–18 Nov; the 15th is the Sunday before
+    expect(w.views.student + w.views.anonymous + w.views.community).toBe(3); // 16–18 Nov; the 15th is the Sunday before
   });
 
   it("sources, targets, per-listing numbers and semesters", async () => {

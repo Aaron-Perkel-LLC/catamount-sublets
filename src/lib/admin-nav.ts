@@ -46,6 +46,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { id: "announce", href: "/admin/announce", label: "Announce", keywords: "banner popup notice", range: true },
       { id: "email", href: "/admin/email", label: "Email", keywords: "mail message reply broadcast send sent outbox draft unsubscribe", range: true },
+      { id: "messages", href: "/admin/messages", label: "Messages", keywords: "relay community outside poster block abuse" },
       { id: "digest", href: "/admin/digest", label: "Digest", keywords: "weekly saved search alerts", range: true },
     ],
   },

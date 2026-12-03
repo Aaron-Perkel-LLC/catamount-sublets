@@ -35,7 +35,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => after.run.push(fn) }));
 
 const actions = await import("./admin-email");
-const draft = { subject: "Hi", body: "Hello", audience: { kind: "everyone" }, resolve: null };
+const draft = { subject: "Hi", body: "Hello", audience: { kind: "everyone", tier: "student" }, resolve: null };
 const send = { check: "a".repeat(32), typed: 3, sendAnyway: false };
 
 beforeEach(() => {

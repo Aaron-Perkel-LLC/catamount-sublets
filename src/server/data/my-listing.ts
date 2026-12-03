@@ -181,6 +181,12 @@ export async function setListingVisibility(db: DbOrTx, listingId: number, actor:
   return rows.length > 0;
 }
 
+/** Whether community accounts may message the poster through the relay. False when it is not the actor's listing. */
+export async function setOutsideMessages(db: DbOrTx, listingId: number, actor: Actor, accepts: boolean): Promise<boolean> {
+  const rows = await db.update(listings).set({ acceptsOutsideMessages: accepts }).where(owned(listingId, actor)).returning({ id: listings.id });
+  return rows.length > 0;
+}
+
 /**
  * Work out the approximate area for any listing that has none (every write
  * sets it, so this is a backstop). The area needs APP_SECRET, which only the

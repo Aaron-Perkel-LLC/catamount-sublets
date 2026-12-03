@@ -1,9 +1,100 @@
 # Security notes
 
-Dependency advisories we have looked at and left in place on purpose, with
-why each is unreachable here and what would change that. Check this list
-whenever `npm audit` reports one of them, and when the "revisit" condition
-happens.
+How the community tier is held apart from students (first section), then
+dependency advisories we have looked at and left in place on purpose, with
+why each is unreachable here and what would change that. Check the advisory
+list whenever `npm audit` reports one of them, and when the "revisit"
+condition happens.
+
+## Community accounts (phase 31, built 18 Nov 2026, ported onto main 30 Nov)
+
+Anyone can sign in now. An address at a school in `SCHOOLS`
+(`src/config/site.ts`: `netid@uvm.edu`, any `@mymail.champlain.edu` or
+`@champlain.edu`), the admin's own, or one the admin approved, makes a
+**student** account; any other address a **community** account. The tier is
+set once, by `assertEmailAllowed()` in the user-create hook, and stored on
+`user.tier` (default `community`, so a path that forgets fails closed). Only
+the admin changes it (People → Make student / Make community, or approving a
+request; revoking an approval makes it community again), and that ends the
+account's sessions, so the change takes effect on the next request.
+Migration 0017 adds the column and makes every account before it a student.
+
+- **What they see.** Exactly what a signed-out visitor sees. Every read path
+  asks `getViewer()` (`src/server/viewer.ts`), never "is there a session":
+  Browse, Map and the listing page give anonymous and community viewers
+  `PublicListing` only; `contactDetails()` returns null below student
+  whatever the listing; the digest runs each recipient's own audience
+  (`recipientAudience()`, from the account at send time; a missing account
+  is public); the beacon records a community account's events only on public
+  listings and never a contact event, so it can't probe hidden ids. Listings
+  kept to students are off their board; the share link still shows its card
+  (price, semester, size, distance), as it does signed out.
+- **Held by.** `src/app/(board)/public-pages.test.ts` (community cases beside
+  the signed-out ones, including a bogus tier), `src/server/data/listings.test.ts`
+  (contact details), `src/server/services/community.test.ts` (posting, digest,
+  tier switch) and `npm run check:public-leaks`, which now also requests
+  every page with a community session cookie and calls the contact panel's
+  Server Action over HTTP by its build id (student as the positive control).
+  `check:deployment-leaks` stays signed-out only: a community session on a
+  real deployment would mean creating one on a real database.
+- **They can't post.** `/post` explains; every posting service
+  (`src/server/services/listing.ts`), `/api/upload` and `/api/geocode` refuse
+  below student.
+- **Sign-in abuse.** Throwaway domains are refused (domain or any parent) from
+  the vendored [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)
+  blocklist (CC0), pinned to a commit in
+  `src/server/auth/disposable-domains.ts` (10,487 domains at 41ba782, re-pinned
+  30 Nov 2026), server-only (not in any client bundle). Refresh with
+  `npm run update:disposable-domains -- <sha>` and review the diff; the script
+  refuses a short list and any school or big-provider domain. New community
+  accounts are capped at 3 per network (IPv4 address, IPv6 /64) per day and 20 an hour site-wide
+  (`RATE_LIMITS.communityAccount*`), counted in the create hook, after a
+  correct code, so a refusal tells only the mailbox owner and nothing reveals
+  whether an address has an account. Students never count against either.
+- **The message relay** (`src/server/services/poster-message.ts`). Community
+  accounts only; public, open listings only. The poster's "Messages from
+  people outside UVM/Champlain" switch on My post (on by default) is the only
+  thing that stops it. **Stop email does not**: Stop email means "no group
+  mail from the admin", and a relayed message is someone asking about the
+  poster's own listing, which they put up to be asked about. Banned posters'
+  listings are off the board, so they get none. Messages are 20–1500 characters with
+  no links (refused, not stripped); 5 per sender a day, 1 per sender per
+  listing a day, 10 per listing a day. Sent from
+  `messages@updates.catamountsublets.com` with `RESEND_DIGEST_API_KEY`, never
+  the root domain that sends sign-in codes, so spam reports can't touch code
+  delivery; no key means no send (`relayBlockers()`), never a fallback.
+  Reply-To is the sender, so the poster's address stays hidden until they
+  reply. The email labels the sender as outside the schools, carries a scam
+  warning, and never names the address. Each message is stored (sender,
+  poster, listing, text, status) for 180 days, then the daily sweep deletes
+  it; admin → Messages lists them and Block bans the sender.
+- **Sessions are read from the database on every request**
+  (`getSessionUser` passes `disableCookieCache`), so a ban, a tier switch, an
+  approval or a revocation takes effect on the next request; better-auth's
+  five-minute signed cookie cache would otherwise keep the old session alive
+  (`src/server/auth/session.test.ts` proves both).
+- **Names can't be links.** `checkName` refuses a name a mail client would
+  link, and the relay refuses one saved before that rule, because the name
+  goes into the email's subject and body. The relay's link check is strict on
+  purpose (any scheme, `www.`, any letters-only TLD, after NFKC folding);
+  "St.John" without a space is refused with a hint.
+- **Group email names its tier.** Admin → Email asks which accounts for
+  every group (posters on the board, a semester's posters, all accounts, the
+  survey): Students, the default; Community accounts; or Students and
+  community. Hand-picked people and one address are exactly who was named.
+  `resolveAudience()` narrows by `user.tier` after the group is worked out,
+  so someone of another tier is not in the group at all (not "left out").
+  An email saved before phase 31 has no tier and reads as students
+  (`tierOf()`, decided by the group's kind, never by whether a tier is
+  stored), so no old draft reaches community accounts.
+- **Known gaps, accepted:** plus and dot variants of one mailbox
+  (`me+1@gmail.com`) make separate community accounts, bounded by the
+  per-network (IPv6 by /64) and site-wide caps; someone filling the
+  site-wide cap blocks new community sign-ups for that hour (students are
+  never blocked).
+- **Revisit when** another school joins (add it to `SCHOOLS`; the brand check
+  pattern names the schools), or relay volume makes per-message review
+  impractical.
 
 ## Accepted: `@vercel/oidc` 3.x → `@vercel/cli-config` 0.3.1 → bundled zod 4.1.11
 

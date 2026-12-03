@@ -142,7 +142,7 @@ export function ListingsTable({ rows, initialAttention = false }: { rows: Listin
               {STATUS_SHORT[st] ?? cap(st)}
             </Pill>
             {!r.deleted && (
-              <Pill tone="outline" title={r.studentsOnly ? "Shown to signed-in students only" : "Shown to anyone, signed in or not"}>
+              <Pill tone="outline" title={r.studentsOnly ? "Shown to students only" : "Shown to anyone: signed out, community accounts and students"}>
                 {r.studentsOnly ? "Students" : "Public"}
               </Pill>
             )}

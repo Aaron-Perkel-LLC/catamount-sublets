@@ -52,7 +52,7 @@ describe("personProfile", () => {
     ]);
     await db.insert(s.digestSubscriptions).values({ userId: id, enabled: true, enabledAt: new Date("2026-11-10T15:00:00Z") });
     await db.insert(s.savedSearches).values({ userId: id, name: "Cheap rooms", query: "max=700" });
-    const [group] = await db.insert(s.emails).values({ status: "sent", subject: "Spring is coming", audience: { kind: "board" }, toLabel: "Board posters", sender: "group" }).returning({ id: s.emails.id });
+    const [group] = await db.insert(s.emails).values({ status: "sent", subject: "Spring is coming", audience: { kind: "board", tier: "student" }, toLabel: "Board posters", sender: "group" }).returning({ id: s.emails.id });
     const [alone] = await db.insert(s.emails).values({ status: "sent", subject: "Your photos", audience: { kind: "address", email: "tess@uvm.edu" }, toLabel: "tess@uvm.edu", sender: "personal" }).returning({ id: s.emails.id });
     await db.insert(s.emailDeliveries).values([
       { emailId: group.id, userId: id, address: "tess@uvm.edu", status: "left_out", reason: "stop_email", createdAt: new Date("2026-11-23T15:00:00Z") },

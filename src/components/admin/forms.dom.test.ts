@@ -129,7 +129,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const person = (patch: Partial<PersonDto> = {}): PersonDto => ({ id: "u1", email: "sam@example.com", name: "Sam", role: "user", banned: false, banReason: null, noEmail: false, lastLoginAt: null, createdAt: "2026-11-01T15:00:00.000Z", legacyNetid: null, post: null, ...patch });
+const person = (patch: Partial<PersonDto> = {}): PersonDto => ({ id: "u1", email: "sam@example.com", name: "Sam", role: "user", tier: "student", banned: false, banReason: null, noEmail: false, lastLoginAt: null, createdAt: "2026-11-01T15:00:00.000Z", legacyNetid: null, post: null, ...patch });
 const SEMESTERS: SemesterRowDto[] = [
   { code: "spring27", name: "Spring 2027", active: true, archivedAt: null, postCount: 1 },
   { code: "fall26", name: "Fall 2026", active: false, archivedAt: null, postCount: 2 },
@@ -302,10 +302,12 @@ describe("Requests: reply, approve, dismiss", () => {
   it("Approve and Remove ask first; Dismiss, which lets nobody in and sends nothing, doesn't", async () => {
     await open();
     await click(button("Approve"));
-    expect(confirmSpy).toHaveBeenLastCalledWith("Let dana@example.com sign in?");
+    expect(confirmSpy).toHaveBeenLastCalledWith("Make dana@example.com a student? They can post and see every listing in full.");
     expect(a.adminApproveAccessRequest).not.toHaveBeenCalled();
     await click(button("Remove"));
-    expect(confirmSpy).toHaveBeenLastCalledWith("Remove let-in@example.com? They won't be able to sign in again.");
+    expect(confirmSpy).toHaveBeenLastCalledWith(
+      "Remove let-in@example.com? They can still sign in, as a community account: the public board and messages to posters, no posting. Ban them in People to cut them off.",
+    );
     expect(a.adminRevokeApprovedEmail).not.toHaveBeenCalled();
 
     confirmSpy.mockReturnValue(true);

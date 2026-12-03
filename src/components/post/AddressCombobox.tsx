@@ -1,5 +1,6 @@
 "use client";
 
+import { ACCESS } from "@/config/site";
 import { type Dispatch, type SetStateAction, useEffect, useId, useRef, useState } from "react";
 import type { GeocodeHit } from "@/app/api/geocode/route";
 
@@ -196,7 +197,7 @@ export function AddressCombobox({
       <input type="hidden" name="lat" value={state.lat ?? ""} />
       <input type="hidden" name="lon" value={state.lon ?? ""} />
       <p id={`${id}-hint`} className="text-xs text-ink-3">
-        Pick a suggestion, or tap your place on the map and the address fills in. Only signed-in students see your address;
+        Pick a suggestion, or tap your place on the map and the address fills in. Only {ACCESS.audience} see your address;
         shared links show how far it is from campus, never the street.
       </p>
       <p className="text-xs text-ink-2" aria-live="polite">

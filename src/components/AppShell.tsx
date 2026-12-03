@@ -24,6 +24,7 @@ import { log } from "@/server/log";
 import { getSetting } from "@/server/data/settings";
 import { easternGreeting } from "@/lib/dates";
 import { holidaySeason } from "@/lib/season";
+import { canPost as levelCanPost, seesFullListings, viewerLevelOf } from "@/lib/viewer";
 
 /**
  * The signed-in frame: the welcome-name gate, the header with the person's
@@ -32,6 +33,8 @@ import { holidaySeason } from "@/lib/season";
  */
 export async function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {
   const db = await getDb();
+  const level = viewerLevelOf(user);
+  const canPost = levelCanPost(level);
   // Every signed-in page waits for these, so they go to the database together, not one after another.
   // The notice needs to know whether the person has a listing, so it starts as soon as that answer is in.
   const hasListing = db
@@ -46,7 +49,7 @@ export async function AppShell({ user, children }: { user: SessionUser; children
     getSetting(db, "announcement"),
     // Only a notice whose audience takes this person in is ever sent (rendered here, on the server).
     hasListing
-      .then((has) => noticeFor(db, { kind: "signed-in", userId: user.id, hasListing: has }))
+      .then((has) => noticeFor(db, { kind: "signed-in", userId: user.id, hasListing: has, community: !seesFullListings(level) }))
       .catch((e: unknown) => {
         log.error("notice.lookup_failed", e); // best effort: a broken popup never takes the page down
         return null;
@@ -69,7 +72,7 @@ export async function AppShell({ user, children }: { user: SessionUser; children
             <Mark className="h-8 w-8 md:h-9 md:w-9" lights={holiday} /> {SITE.name}
           </Link>
           <Suspense>
-            <NavLinks isAdmin={user.role === "admin"} hasListing={listed} />
+            <NavLinks isAdmin={user.role === "admin"} hasListing={listed} canPost={canPost} />
           </Suspense>
           {/* Desktop: the greeting (plain text, from 1024 px where it fits), Account, Sign out. Phone: the menu (MobileNav), which has Account and Sign out. */}
           <div className="ml-auto hidden min-w-0 items-center gap-3 self-stretch text-sm md:flex">
@@ -86,12 +89,13 @@ export async function AppShell({ user, children }: { user: SessionUser; children
             </form>
           </div>
           <Suspense>
-            <MobileNav isAdmin={user.role === "admin"} hasListing={listed} signOut={signOutAction} />
+            <MobileNav isAdmin={user.role === "admin"} hasListing={listed} canPost={canPost} signOut={signOutAction} />
           </Suspense>
         </nav>
       </header>
       {holiday && <HolidayLights />}
-      <AnnouncementBanner announcement={announcement} />
+      {/* Students' frame only: signed-out visitors (PublicShell) don't get it, and a community account sees what they see. */}
+      {seesFullListings(level) && <AnnouncementBanner announcement={announcement} />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <ShareSheetProvider>{children}</ShareSheetProvider>
       </main>

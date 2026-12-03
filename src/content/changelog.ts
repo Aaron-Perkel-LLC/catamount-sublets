@@ -5,7 +5,10 @@
  * dated in the future stays hidden until that day (Eastern).
  *
  * Every PR with a user-visible change adds an entry here (CLAUDE.md).
+ * School names come from SCHOOLS (CLAUDE.md rule 4).
  */
+import { SCHOOLS } from "@/config/site";
+
 export interface ChangelogEntry {
   /** Eastern calendar date, "YYYY-MM-DD". */
   date: string;
@@ -29,6 +32,12 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-12-01",
     title: "Dressed for the holidays",
     body: "String lights under the header, a little snow on the front page and a snowbank along the bottom, until December 25. The snow holds still if your device is set to reduce motion.",
+  },
+  {
+    date: "2026-11-30",
+    title: `${SCHOOLS[1].name} students, and everyone else`,
+    body: `${SCHOOLS[1].name} students and staff can now sign in with their school email and post, just like at ${SCHOOLS[0].name}. Anyone else can sign in with any email to save searches and message posters through the site; they see what signed-out visitors see, never your address or contact. To stop their messages, turn them off on My post.`,
+    link: { href: "/post", label: "My post" },
   },
   {
     date: "2026-11-30",

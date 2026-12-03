@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
-import { type EmailAudience, type EmailResolution, EMAIL_LIMITS, isGroup, LEFT_OUT_REASONS, NAME_PLACEHOLDER, replyBody, type ReplyStarter } from "@/lib/email";
+import { type EmailAudience, type EmailResolution, EMAIL_LIMITS, GROUP_TIER_LABELS, GROUP_TIERS, type GroupTier, isGroup, isTiered, LEFT_OUT_REASONS, NAME_PLACEHOLDER, replyBody, type ReplyStarter, tierOf } from "@/lib/email";
 import { adminEmailCheck, adminEmailDelete, adminEmailSave, adminEmailSend, adminEmailTest } from "@/server/actions/admin-email";
 import type { EmailCheck } from "@/server/services/email";
 import { useAdmin } from "./AdminShell";
@@ -133,11 +133,16 @@ export function EmailComposer({ id, initial, initialCheck, semesters, people, re
     return [stop && `${stop} Stop email`, banned && `${banned} banned`].filter(Boolean).join(", ");
   };
 
+  const currentTier: GroupTier = isTiered(draft.audience) ? tierOf(draft.audience) : "student";
+  const pickTier = (tier: GroupTier) => {
+    if (isTiered(draft.audience)) edit({ audience: { ...draft.audience, tier } });
+  };
   const pickTo = (v: string) => {
     if (v === "one") edit({ audience: { kind: "address", email: "" } });
     else if (v === "picked") edit({ audience: { kind: "people", userIds: [] } });
-    else if (v.startsWith("sem:")) edit({ audience: { kind: "semester", code: v.slice(4) } });
-    else edit({ audience: { kind: v as "board" | "everyone" | "no_listing" } });
+    // A group keeps the accounts it was set to when the group changes; students to start with.
+    else if (v.startsWith("sem:")) edit({ audience: { kind: "semester", code: v.slice(4), tier: currentTier } });
+    else edit({ audience: { kind: v as "board" | "everyone" | "no_listing", tier: currentTier } });
   };
   const pickStarter = (s: ReplyStarter) => {
     if (!request) return;
@@ -227,10 +232,22 @@ export function EmailComposer({ id, initial, initialCheck, semesters, people, re
                     {s.name} posters ({s.posters})
                   </option>
                 ))}
-                <option value="everyone">Everyone with an account</option>
+                <option value="everyone">All accounts</option>
                 <option value="no_listing">Accounts without a listing</option>
                 <option value="picked">Hand-picked…</option>
               </select>
+            )}
+            {!request && isTiered(draft.audience) && (
+              <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+                <legend className="sr-only">Which accounts</legend>
+                <span className="text-ink-2">Which accounts:</span>
+                {GROUP_TIERS.map((t) => (
+                  <label key={t} className={CHOICE}>
+                    <input type="radio" name={`${uid}-tier`} checked={currentTier === t} onChange={() => pickTier(t)} />
+                    {GROUP_TIER_LABELS[t]}
+                  </label>
+                ))}
+              </fieldset>
             )}
             {!request && draft.audience.kind === "address" && (
               <input

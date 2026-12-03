@@ -40,6 +40,8 @@ export interface PersonDto {
   /** Their shown name; null when there is none, and the email stands in. */
   name: string | null;
   role: string;
+  /** "student" or "community" (src/lib/viewer.ts). */
+  tier: "student" | "community";
   banned: boolean;
   banReason: string | null;
   noEmail: boolean;

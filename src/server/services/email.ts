@@ -6,7 +6,7 @@ import type { Db, DbOrTx } from "@/db";
 import { accessRequests, listingSemesters, listings, semesters, user } from "@/db/schema";
 import AdminEmail, { adminEmailText, type GroupFooter } from "@/emails/admin-email";
 import { appUrl } from "@/env";
-import { audienceLabel, type EmailAudience, emailToSend, fieldErrors, isGroup, type LeftOutReason, NAME_PLACEHOLDER } from "@/lib/email";
+import { audienceLabel, type EmailAudience, emailToSend, fieldErrors, isGroup, isTiered, type LeftOutReason, NAME_PLACEHOLDER, tierOf } from "@/lib/email";
 import { posterFirstName } from "@/lib/person-name";
 import { approveAccessRequest, dismissAccessRequest } from "@/server/data/access-requests";
 import { claimDelivery, type EmailRow, finishIfDone, getEmail, listDeliveries, lockEmail, type NewDelivery, reached, recordTest, requeueFailed, requeueStale, RETRY_AFTER_MS, sendingEmailIds, settleDelivery, startSending } from "@/server/data/emails";
@@ -66,6 +66,8 @@ const PERSON = { id: user.id, email: user.email, ...posterColumns, banned: user.
  * The people an audience comes to right now, split into who will get it and
  * who is left out and why. One row per address. A kind it doesn't know (a
  * retired group, in an old email's row) comes to nobody, never to everyone.
+ * Every group but hand-picked people is also narrowed to the tier it says
+ * (students unless it says otherwise).
  */
 export async function resolveAudience(db: DbOrTx, audience: EmailAudience): Promise<{ to: Recipient[]; leftOut: LeftOut[] }> {
   let all: Recipient[];
@@ -88,6 +90,12 @@ export async function resolveAudience(db: DbOrTx, audience: EmailAudience): Prom
               .where(audience.kind === "people" ? inArray(user.id, audience.userIds) : audience.kind === "no_listing" ? isNull(listings.id) : undefined)
               .orderBy(asc(user.createdAt));
     all = rows.map(asRecipient);
+  }
+  // Which accounts the group says (students by default); someone of another tier is not in the group at all, so not "left out" either.
+  if (isTiered(audience) && tierOf(audience) !== "everyone") {
+    const ids = all.map((r) => r.userId).filter((id): id is string => id !== null);
+    const keep = ids.length ? new Set((await db.select({ id: user.id }).from(user).where(and(inArray(user.id, ids), eq(user.tier, tierOf(audience))))).map((r) => r.id)) : new Set<string>();
+    all = all.filter((r) => r.userId !== null && keep.has(r.userId));
   }
   const seen = new Set<string>();
   const to: Recipient[] = [];

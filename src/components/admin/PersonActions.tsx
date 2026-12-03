@@ -10,14 +10,14 @@ import { BTN, BTN_DANGER, BTN_PRIMARY, LINK, MUTED } from "./ui";
 
 /**
  * A person's page's buttons: write to them (a draft to their address alone,
- * in Email), and Ban, Stop email and Delete as the People table's ⋯ menu
+ * in Email), and Ban, Stop email, Make student/community and Delete as the People table's ⋯ menu
  * does them. No Ban or Delete for an admin or for yourself.
  */
 export function PersonActions({ person, canManage }: { person: ActionPerson; canManage: boolean }) {
   const router = useRouter();
   const { href } = useAdmin();
   const [note, setNote] = useState<string | null>(null);
-  const { pending, start, ban, mail, remove } = usePersonActions({ note: setNote, onDeleted: () => router.replace(href("/admin/people")) });
+  const { pending, start, ban, mail, tier, remove } = usePersonActions({ note: setNote, onDeleted: () => router.replace(href("/admin/people")) });
 
   const write = () =>
     start(async () => {
@@ -40,6 +40,9 @@ export function PersonActions({ person, canManage }: { person: ActionPerson; can
             </button>
             <button type="button" className={BTN} disabled={pending} onClick={() => ban(person)}>
               {person.banned ? "Unban" : "Ban…"}
+            </button>
+            <button type="button" className={BTN} disabled={pending} onClick={() => tier(person)}>
+              {person.tier === "student" ? "Make community" : "Make student"}
             </button>
             <button type="button" className={BTN_DANGER} disabled={pending} onClick={() => remove(person)}>
               Delete…

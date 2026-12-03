@@ -41,7 +41,7 @@ export default async function AdminPeople({ searchParams }: { searchParams: Admi
   const kpis: Kpi[] = [
     { key: "d7", label: "Seen in 7 days", value: num(acc.active.d7), of: `/ ${num(acc.active.total)}`, tip: `Signed in, or used a session, in the last 7 days (sessions refresh at most daily, so to within a day). Of ${num(acc.active.total)} accounts, not counting the admin.` },
     { key: "d30", label: "Seen in 30 days", value: num(acc.active.d30), of: `/ ${num(acc.active.total)}`, tip: `Signed in, or used a session, in the last 30 days. Of ${num(acc.active.total)} accounts, not counting the admin.` },
-    { key: "students", label: "Students-only listings", value: num(v.studentsOnly), of: `/ ${num(v.listings)}`, tip: `Listings kept to signed-in students, of all ${num(v.listings)} listings.` },
+    { key: "students", label: "Students-only listings", value: num(v.studentsOnly), of: `/ ${num(v.listings)}`, tip: `Listings kept to students, of all ${num(v.listings)} listings.` },
   ];
 
   const stat = (label: string, n: number, tip?: string): Stat => ({ label, value: num(n), zero: n === 0, tip });
