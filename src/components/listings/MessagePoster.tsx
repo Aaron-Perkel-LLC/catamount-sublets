@@ -2,10 +2,11 @@
 
 import { Mail } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
 import { ACCESS } from "@/config/site";
-import { containsLink, LINK_REFUSAL, POSTER_MESSAGE_LIMITS, type RelayStatus } from "@/lib/poster-message";
-import { fetchRelayStatus, sendPosterMessageAction } from "@/server/actions/poster-message";
+import type { EventSource } from "@/lib/options";
+import { POSTER_MESSAGE_LIMITS } from "@/lib/poster-message";
+import { sendable, useRelay } from "./use-relay";
 
 /** Who is writing: a community account, shown so they know what the poster will see. */
 export interface RelaySender {
@@ -13,7 +14,7 @@ export interface RelaySender {
   email: string;
 }
 
-const SCAM_NOTE = "Never send money or a deposit before you've seen the place in person and met the poster.";
+export const SCAM_NOTE = "Never send money or a deposit before you've seen the place in person and met the poster.";
 
 /**
  * A community account's way to reach a poster: a message the site emails to
@@ -22,25 +23,11 @@ const SCAM_NOTE = "Never send money or a deposit before you've seen the place in
  * poster takes these is asked when it opens (fetchRelayStatus), so the public
  * listing never carries it.
  */
-export function MessagePoster({ listingId, sender }: { listingId: number; sender: RelaySender }) {
-  const [status, setStatus] = useState<RelayStatus | null>(null);
+export function MessagePoster({ listingId, sender, source }: { listingId: number; sender: RelaySender; source: EventSource | null }) {
+  const { status, error, sent, pending, send } = useRelay(listingId, source);
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
-  const [key, setKey] = useState(() => crypto.randomUUID());
-  const [pending, start] = useTransition();
   const fieldId = useId();
-
-  useEffect(() => {
-    let live = true;
-    fetchRelayStatus(listingId)
-      .then((s) => live && setStatus(s))
-      .catch(() => live && setStatus("unavailable"));
-    return () => {
-      live = false;
-    };
-  }, [listingId]);
 
   const box = "flex flex-col gap-2 rounded-lg border border-notice-line bg-notice-tint p-3 text-sm text-ink";
 
@@ -48,6 +35,18 @@ export function MessagePoster({ listingId, sender }: { listingId: number; sender
   if (status === "not_found") return null;
   if (status === "not_accepting") return <p className={box}>This poster isn&apos;t accepting messages from people {ACCESS.outside}.</p>;
   if (status === "unavailable") return <p className={box}>Messaging posters isn&apos;t available right now. Try again later.</p>;
+  if (status === "needs_name")
+    return (
+      <p className={box}>
+        <span>
+          To message the poster, add your name on your{" "}
+          <Link href="/account" className="link">
+            Account page
+          </Link>{" "}
+          first: they see it with your message.
+        </span>
+      </p>
+    );
 
   if (sent) {
     return (
@@ -69,27 +68,14 @@ export function MessagePoster({ listingId, sender }: { listingId: number; sender
     );
   }
 
-  const tooLong = body.length > POSTER_MESSAGE_LIMITS.maxChars;
-  const send = () => {
-    setError(null);
-    if (containsLink(body)) return setError(LINK_REFUSAL);
-    start(async () => {
-      const r = await sendPosterMessageAction({ listingId, body, idempotencyKey: key }).catch(() => ({ ok: false as const, error: "Your message didn't go through. Try again." }));
-      if (r.ok) setSent(true);
-      else {
-        setError(r.error);
-        // A failed send keeps its key on the server; a fresh key lets the next press try again.
-        if (!r.error.includes("still sending")) setKey(crypto.randomUUID());
-      }
-    });
-  };
+  const tooLong = body.trim().length > POSTER_MESSAGE_LIMITS.maxChars;
 
   return (
     <form
       className={box}
       onSubmit={(e) => {
         e.preventDefault();
-        send();
+        send(body);
       }}
     >
       <label htmlFor={fieldId} className="font-bold">
@@ -119,7 +105,7 @@ export function MessagePoster({ listingId, sender }: { listingId: number; sender
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary px-3 py-2" disabled={pending || tooLong || body.trim().length < POSTER_MESSAGE_LIMITS.minChars}>
+        <button type="submit" className="btn-primary px-3 py-2" disabled={pending || !sendable(body)}>
           {pending ? "Sending…" : "Send message"}
         </button>
         <button type="button" className="link" onClick={() => setOpen(false)} disabled={pending}>

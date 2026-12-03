@@ -10,7 +10,7 @@ import type { EventViewerTier } from "./options";
  *              anonymous sees, plus saved searches, the digest (public
  *              listings only) and the message relay; never posts
  *   student    a school address (or approved): every board listing in full,
- *              contact details, posting
+ *              contact details, posting, and the message relay too
  *   admin      the admin: as student, plus the admin pages
  */
 export type ViewerLevel = "anonymous" | "community" | "student" | "admin";
@@ -44,9 +44,19 @@ export function canPost(level: ViewerLevel): boolean {
   return seesFullListings(level);
 }
 
-/** Only community accounts message posters through the site; students email or call them directly. */
+/**
+ * Every signed-in account may message posters through the site. Community
+ * accounts only about public listings and only where the poster takes
+ * messages from outside the schools; students and the admin about any
+ * listing they can see, alongside the poster's own email and phone.
+ */
 export function canMessagePosters(level: ViewerLevel): boolean {
-  return level === "community";
+  return level !== "anonymous";
+}
+
+/** Whether a message from this level is from outside the schools: labelled so, and subject to the poster's outside-messages switch. */
+export function messagesFromOutside(level: ViewerLevel): boolean {
+  return !seesFullListings(level);
 }
 
 /** The tier recorded on an analytics event; null for the admin, whose events are never stored. */

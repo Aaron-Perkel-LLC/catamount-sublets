@@ -59,6 +59,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const view = {
     signature: user.name && user.name !== user.email.split("@")[0] ? user.name : null,
     isAdmin: user.role === "admin",
+    email: user.email,
   };
   const semesterName = query.semester ? semesters.find((s) => s.code === query.semester)?.name : undefined;
 

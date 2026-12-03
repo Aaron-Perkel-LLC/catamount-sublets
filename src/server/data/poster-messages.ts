@@ -4,6 +4,7 @@ import type { DbOrTx } from "@/db";
 import { listings, posterMessages, user } from "@/db/schema";
 import type { AccountTier } from "@/lib/auth-allow";
 import type { PosterMessageStatus } from "@/lib/poster-message";
+import type { Audience } from "@/lib/viewer";
 import { shownName } from "./names";
 import { labelFor, listingSemestersByListing } from "./semesters";
 import { audienceWhere } from "./visibility";
@@ -15,11 +16,12 @@ import { audienceWhere } from "./visibility";
  */
 
 /**
- * Where a relay message about a listing may go: only a listing on the public
- * board (a community account sees nothing else, so it can message nothing
- * else), with the poster's reply address. `accepting` is the poster's
- * outside-messages switch and nothing else: Stop email means "no group mail",
- * not "nobody may ask about my listing", so it does not stop the relay.
+ * Where a relay message about a listing may go: only a listing the sender can
+ * see (the public board for a community account, the full board for a
+ * student), with the poster's reply address. `accepting` is the poster's
+ * outside-messages switch and nothing else (the service applies it to
+ * community senders only): Stop email means "no group mail", not "nobody may
+ * ask about my listing", so it does not stop the relay.
  */
 export interface RelayTarget {
   listingId: number;
@@ -31,7 +33,7 @@ export interface RelayTarget {
   semesterLabel: string;
 }
 
-export async function relayTarget(db: DbOrTx, listingId: number): Promise<RelayTarget | null> {
+export async function relayTarget(db: DbOrTx, listingId: number, audience: Audience): Promise<RelayTarget | null> {
   const [row] = await db
     .select({
       id: listings.id,
@@ -43,7 +45,7 @@ export async function relayTarget(db: DbOrTx, listingId: number): Promise<RelayT
     })
     .from(listings)
     .innerJoin(user, eq(user.id, listings.userId))
-    .where(and(eq(listings.id, listingId), audienceWhere("public")))
+    .where(and(eq(listings.id, listingId), audienceWhere(audience)))
     .limit(1);
   if (!row) return null;
   const semesters = (await listingSemestersByListing(db, [row.id])).get(row.id) ?? [];

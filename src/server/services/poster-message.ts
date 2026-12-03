@@ -5,7 +5,8 @@ import PosterMessageEmail, { posterMessageSubject, posterMessageText } from "@/e
 import { appUrl } from "@/env";
 import { formatMoney } from "@/lib/format";
 import { containsLink, posterMessageInput, type RelayStatus } from "@/lib/poster-message";
-import { canMessagePosters, viewerLevelOf } from "@/lib/viewer";
+import { audienceFor, canMessagePosters, messagesFromOutside, viewerLevelOf } from "@/lib/viewer";
+import { recordMessageSent } from "@/server/data/events";
 import { getNames } from "@/server/data/names";
 import {
   claimPosterMessage,
@@ -22,20 +23,26 @@ import { log } from "@/server/log";
 import { RATE_LIMITS, type RateLimitRule, takeRateLimit } from "@/server/rate-limit";
 
 /**
- * The message relay: a community account (an address outside the schools)
- * writes to a poster through the site, because it may not see the poster's
- * contact details. The email goes from the updates subdomain (never the
- * address that sends sign-in codes) with Reply-To set to the sender, so the
- * poster answers them directly and the site is out of the conversation.
+ * The message relay: a signed-in account writes to a poster through the
+ * site. For a community account (an address outside the schools) it is the
+ * only way, because they may not see the poster's contact details; for a
+ * student it is the easy way, next to the poster's own email and phone, and
+ * it makes every message a recorded contact. The email goes from the updates
+ * subdomain (never the address that sends sign-in codes) with Reply-To set to
+ * the sender, so the poster answers them directly and the site is out of the
+ * conversation.
  *
- * Guards, in order: the sender is a community account; the listing is on
- * the public board (the only listings they can see); the poster's
- * outside-messages switch is on (the only switch: Stop email, which is about
- * group mail, does not stop it); the text passes the
- * shared schema (length, no links); then the rate limits (per sender, per
- * sender and listing, per listing). Each message is stored for abuse review
- * (180 days; the admin's Messages section), claimed before the send under the
- * form's idempotency key, so a double tap is one email.
+ * Guards, in order: the sender is signed in; the listing is one they can see
+ * (the public board for a community account, the full board for a student);
+ * for a community sender, the poster's outside-messages switch is on (the
+ * only switch: Stop email, which is about group mail, does not stop it, and
+ * it is about people outside the schools, so it never stops a student); the
+ * text passes the shared schema (length, no links); the sender has a full
+ * name; then the rate limits (per sender, per sender and listing, per
+ * listing). Each message is stored for abuse review (180 days; the admin's
+ * Messages section), claimed before the send under the form's idempotency
+ * key, so a double tap is one email, and a sent message is recorded as a
+ * contact event (message_sent).
  */
 
 export const RELAY_NOT_ACCEPTING = `This poster isn't accepting messages from people ${ACCESS.outside}.`;
@@ -58,20 +65,25 @@ export function relayBlockers(): string[] {
 
 export type { RelayStatus };
 
-/** What the Message poster form should show for this listing, for a community account. Says nothing about a listing they can't see. */
+/** What the Message poster form should show for this listing, for a signed-in account. Says nothing about a listing they can't see. */
 export async function relayStatusFor(db: Db, sender: RelaySender, listingId: unknown): Promise<RelayStatus> {
-  if (!canMessagePosters(viewerLevelOf(sender))) return "not_found";
+  const level = viewerLevelOf(sender);
+  if (!canMessagePosters(level)) return "not_found";
   if (typeof listingId !== "number" || !Number.isInteger(listingId) || listingId <= 0) return "not_found";
-  const target = await relayTarget(db, listingId);
+  const target = await relayTarget(db, listingId, audienceFor(level));
   if (!target || target.posterId === sender.id) return "not_found";
-  if (!target.accepting) return "not_accepting";
-  return relayBlockers().length > 0 ? "unavailable" : "open";
+  if (messagesFromOutside(level) && !target.accepting) return "not_accepting";
+  if (relayBlockers().length > 0) return "unavailable";
+  const names = await getNames(db, sender.id);
+  return names.complete ? "open" : "needs_name";
 }
 
 export type RelayResult = { ok: true; duplicate: boolean } | { ok: false; error: string; fieldErrors?: { body?: string } };
 
 export async function sendPosterMessage(db: Db, sender: RelaySender, raw: unknown): Promise<RelayResult> {
-  if (!canMessagePosters(viewerLevelOf(sender))) return { ok: false, error: "Students can email or call the poster from the listing." };
+  const level = viewerLevelOf(sender);
+  if (!canMessagePosters(level)) return { ok: false, error: "Sign in to message posters." };
+  const outside = messagesFromOutside(level);
   const parsed = posterMessageInput.safeParse(raw);
   if (!parsed.success) {
     const body = parsed.error.issues.find((i) => i.path[0] === "body")?.message;
@@ -85,9 +97,9 @@ export async function sendPosterMessage(db: Db, sender: RelaySender, raw: unknow
     throw e;
   }
 
-  const target = await relayTarget(db, input.listingId);
+  const target = await relayTarget(db, input.listingId, audienceFor(level));
   if (!target || target.posterId === sender.id) return { ok: false, error: "That listing isn't up any more." };
-  if (!target.accepting) return { ok: false, error: RELAY_NOT_ACCEPTING };
+  if (outside && !target.accepting) return { ok: false, error: RELAY_NOT_ACCEPTING };
   if (relayBlockers().length > 0) {
     log.warn("relay.blocked", { listingId: target.listingId });
     return { ok: false, error: RELAY_UNAVAILABLE };
@@ -127,10 +139,11 @@ export async function sendPosterMessage(db: Db, sender: RelaySender, raw: unknow
     body: input.body,
     listingLine: [`${formatMoney(target.price)}/mo`, target.semesterLabel].filter(Boolean).join(" · "),
     settingsUrl: `${appUrl()}/post`,
+    fromOutside: outside,
   };
   const sent = await sendMail({
     to: target.posterEmail,
-    subject: posterMessageSubject(senderName),
+    subject: posterMessageSubject(senderName, outside),
     react: PosterMessageEmail(props),
     text: posterMessageText(props),
     kind: "poster_message",
@@ -146,6 +159,12 @@ export async function sendPosterMessage(db: Db, sender: RelaySender, raw: unknow
   }
   await settlePosterMessage(db, id, { status: "sent", resendId: sent.id ?? null });
   log.info("relay.sent", { ref: id, listingId: target.listingId });
+  // The contact counts once the email is out; a failure to record it must not turn a sent message into an error.
+  try {
+    await recordMessageSent(db, sender, target.listingId, input.source ?? null);
+  } catch {
+    log.warn("relay.event_failed", { ref: id, listingId: target.listingId });
+  }
   return { ok: true, duplicate: false };
 }
 

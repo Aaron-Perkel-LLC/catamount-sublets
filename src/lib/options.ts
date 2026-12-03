@@ -153,6 +153,8 @@ export const EVENT_TYPES = {
   mail_app: { dedupe: false },
   dial: { dedupe: false },
   text: { dedupe: false },
+  /** A message sent to the poster through the site (the relay). Recorded by the relay itself after the send, never by the beacon. */
+  message_sent: { dedupe: false },
 } as const;
 export type EventType = keyof typeof EVENT_TYPES;
 export const EVENT_TYPE_VALUES = Object.keys(EVENT_TYPES) as EventType[];
@@ -166,7 +168,10 @@ export const CONTACT_EVENT_TYPES: readonly EventType[] = [
   "mail_app",
   "dial",
   "text",
+  "message_sent",
 ];
+/** Recorded only on the server, by the code that did the thing: the beacon refuses them, so a contact can't be made up from the browser. */
+export const SERVER_EVENT_TYPES: readonly EventType[] = ["message_sent"];
 /** Counted even when the poster does them: sharing your own listing is how listings travel. */
 export const SHARE_EVENT_TYPES: readonly EventType[] = ["share_open", "share_target"];
 
