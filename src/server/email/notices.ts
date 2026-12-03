@@ -166,3 +166,17 @@ export async function noticeDeleted(s: Snapshot, by: "poster" | "admin"): Promis
     rows: s.fields.map((f) => ({ label: f.label, after: f.value })),
   }, s.id);
 }
+
+/**
+ * A listing came off the board because mail to its poster stopped arriving
+ * (src/server/services/mail-events.ts). Goes to the admin, who can clear the
+ * address or move the account to a new one from the person's page.
+ */
+export async function noticeUnreachable(s: Snapshot, v: { address: string; how: "bounced" | "was suppressed"; detail: string | null; personUrl: string }): Promise<void> {
+  await send(subjectFor(s, "Listing off the board (email bouncing)"), {
+    title: "Listing off the board",
+    intro: `Mail to ${v.address} ${v.how}, so the listing by ${who(s)} is off the board: seekers' messages wouldn't reach them. It comes back by itself once the address works again (they sign in), or when you clear it or change their email on their page: ${v.personUrl}`,
+    rows: [...s.fields.slice(0, 4).map((f) => ({ label: f.label, after: f.value })), ...(v.detail ? [{ label: "Mail server said", after: v.detail }] : [])],
+    links: links(s.id),
+  }, s.id);
+}

@@ -53,6 +53,7 @@ export default async function AdminPeople({ searchParams }: { searchParams: Admi
         stat("Migrated", people.filter((p) => p.legacyNetid).length, "Carried over from the old site. Not in the New accounts chart."),
         stat("Banned", people.filter((p) => p.banned).length),
         stat("No email", people.filter((p) => p.noEmail).length, "Get no announcement emails (Stop email, under ⋯)."),
+        stat("Email bouncing", people.filter((p) => p.bouncing).length, "Mail to their address bounces, so they can't get a sign-in code; a listing they're reached at is off the board. Fix it on their page."),
       ],
     },
     {
@@ -110,7 +111,7 @@ export default async function AdminPeople({ searchParams }: { searchParams: Admi
               ...p,
               lastLoginAt: p.lastLoginAt?.toISOString() ?? null,
               createdAt: p.createdAt.toISOString(),
-              post: post ? { id: post.id, shortAddress: post.shortAddress, priceText: post.priceText, status: post.status, hidden: post.hidden, photos: post.photos, semesterLabel: post.semesterLabel } : null,
+              post: post ? { id: post.id, shortAddress: post.shortAddress, priceText: post.priceText, status: post.status, hidden: post.hidden, unreachable: post.unreachable, photos: post.photos, semesterLabel: post.semesterLabel } : null,
             };
           })}
         />

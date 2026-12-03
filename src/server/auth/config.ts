@@ -11,6 +11,7 @@ import { appUrl, isProductionEnv } from "@/env";
 import { EmailNotAllowedError, normalizeEmail } from "@/lib/auth-allow";
 import OtpCodeEmail from "@/emails/otp-code";
 import { assertEmailAllowed } from "./allow";
+import { clearUndeliverableForUser } from "@/server/data/undeliverable";
 import { sendMail } from "@/server/email/send";
 import { log } from "@/server/log";
 import { networkOf, RATE_LIMITS, takeRateLimit } from "@/server/rate-limit";
@@ -172,6 +173,10 @@ export function buildAuth(db: Db) {
         create: {
           after: async (session) => {
             await db.update(schema.user).set({ lastLoginAt: new Date() }).where(eq(schema.user.id, session.userId));
+            // A code reached them and they typed it, so their address works again: a bounce recorded for it goes (and their listing comes back).
+            if (!(session as { impersonatedBy?: string | null }).impersonatedBy && (await clearUndeliverableForUser(db, session.userId))) {
+              log.info("mail.undeliverable_cleared", { userId: session.userId, by: "sign_in" });
+            }
           },
         },
       },

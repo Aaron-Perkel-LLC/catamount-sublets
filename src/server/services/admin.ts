@@ -1,16 +1,19 @@
 import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { listingEvents, listingPhotos, listings, listingSemesters, semesterArchives, semesters, session, user } from "@/db/schema";
-import { ACCOUNT_TIERS, type AccountTier } from "@/lib/auth-allow";
+import { listingEvents, listingPhotos, listings, listingSemesters, semesterArchives, semesters, session, undeliverableAddresses, user } from "@/db/schema";
+import { ACCOUNT_TIERS, type AccountTier, EmailNotAllowedError } from "@/lib/auth-allow";
 import { validateAdminRooms } from "@/lib/listing-input";
 import { CONTACT_EVENT_TYPES, LISTING_STATUS_VALUES, type ListingStatus, type PriceBasis } from "@/lib/options";
 import { priceLines } from "@/lib/price";
 import { easternDate, easternDayStart } from "@/lib/dates";
 import { formatAddress } from "@/lib/format";
 import { escapeLike } from "@/lib/people-search";
+import { newAccountEmail } from "@/lib/email-change";
 import { orderSemesterCodes, sortSemesters } from "@/lib/semesters";
 import { countEmailsTo, forgetRecipient } from "@/server/data/emails";
+import { clearUndeliverable, undeliverableByAddress } from "@/server/data/undeliverable";
+import { assertEmailAllowed } from "@/server/auth/allow";
 import { countPosterMessagesFor } from "@/server/data/poster-messages";
 import { listingActivity } from "@/server/data/events";
 import { deleteListing, listingFileUrls, photoFileUrls, setListingRooms, setListingStatus, setListingVisibility } from "@/server/data/my-listing";
@@ -306,6 +309,8 @@ export interface Person {
   createdAt: Date;
   legacyNetid: string | null;
   listingId: number | null;
+  /** Mail to their account's address bounces (undeliverable_addresses): they can't get a sign-in code. */
+  bouncing: boolean;
 }
 
 /**
@@ -373,11 +378,12 @@ export async function quickFind(db: Db, q: string): Promise<QuickFind> {
 
 export async function listPeople(db: Db): Promise<Person[]> {
   const rows = await db
-    .select({ u: user, listingId: listings.id, displayName: listings.displayName })
+    .select({ u: user, listingId: listings.id, displayName: listings.displayName, bounce: undeliverableAddresses.address })
     .from(user)
     .leftJoin(listings, eq(listings.userId, user.id))
+    .leftJoin(undeliverableAddresses, eq(undeliverableAddresses.address, user.email))
     .orderBy(desc(user.lastLoginAt), asc(user.email));
-  return rows.map(({ u, listingId, displayName }) => ({
+  return rows.map(({ u, listingId, displayName, bounce }) => ({
     id: u.id,
     email: u.email,
     name: shownName({ displayName }, u, u.email),
@@ -390,6 +396,7 @@ export async function listPeople(db: Db): Promise<Person[]> {
     createdAt: u.createdAt,
     legacyNetid: u.legacyNetid,
     listingId,
+    bouncing: bounce !== null,
   }));
 }
 
@@ -554,6 +561,88 @@ export async function setNoEmail(db: Db, userId: string, noEmail: boolean): Prom
   if (updated.length === 0) return fail("No such person.");
   log.info("admin.no_email_set", { userId, noEmail });
   return ok(undefined);
+}
+
+/* ------------------------------------------------------- email address */
+
+export interface EmailChange {
+  from: string;
+  to: string;
+  tierBefore: AccountTier;
+  /** What the account is after the change: the sign-in rule's answer for the new address, except that an account with a listing stays a student. */
+  tierAfter: AccountTier;
+  /** The rule said community, but they have a listing, so they stay a student until it's gone. */
+  keptStudentForListing: boolean;
+  listingId: number | null;
+  /** Their listing's contact email was the old address; it is cleared, so seekers reach the new one. */
+  contactEmailCleared: boolean;
+  /** The old address was recorded as bouncing (it stays recorded: it's still dead). */
+  oldBouncing: boolean;
+  /** The new address is recorded as bouncing too. */
+  newBouncing: boolean;
+}
+
+/**
+ * Move an account to a new address: a graduate whose school mailbox closed,
+ * someone who changed school. Their listing, alerts and history stay with the
+ * account; they sign in with the new address from now on, and every session
+ * ends. The new address goes through the sign-in rule (assertEmailAllowed),
+ * which also sets the tier, as if they had signed up with it: a personal
+ * address makes a community account, except that an account with a listing
+ * stays a student (no community account owns one; Make community after the
+ * listing is gone). The old address's bounce record stays; the listing comes
+ * back once the address seekers reach (the new one) works. `dryRun` returns
+ * what would happen without changing anything.
+ */
+export async function changeEmail(db: Db, userId: string, raw: unknown, dryRun: boolean): Promise<Result<EmailChange>> {
+  const typed = newAccountEmail.safeParse(raw);
+  if (!typed.success) return fail(typed.error.issues[0]?.message ?? "Enter the new address.");
+  let next: { email: string; tier: AccountTier };
+  try {
+    next = await assertEmailAllowed(db, typed.data);
+  } catch (e) {
+    if (e instanceof EmailNotAllowedError) return fail(e.message);
+    throw e;
+  }
+  const [u] = await db.select({ email: user.email, role: user.role, tier: user.tier }).from(user).where(eq(user.id, userId));
+  if (!u) return fail("No such person.");
+  if (u.role === "admin") return fail("Change an admin's address in the database, not from here.");
+  if (next.email === u.email) return fail("That's already their address.");
+  const [taken] = await db.select({ id: user.id }).from(user).where(eq(user.email, next.email));
+  if (taken) return fail("Another account already uses that address. Delete one of them first.");
+  const [l] = await db.select({ id: listings.id, contactEmail: listings.contactEmail }).from(listings).where(eq(listings.userId, userId));
+  const keptStudentForListing = Boolean(l) && next.tier === "community";
+  const tierAfter: AccountTier = keptStudentForListing ? "student" : next.tier;
+  const contactEmailCleared = Boolean(l?.contactEmail && l.contactEmail.trim().toLowerCase() === u.email);
+  const bouncing = await undeliverableByAddress(db, [u.email, next.email]);
+  const change: EmailChange = {
+    from: u.email,
+    to: next.email,
+    tierBefore: u.tier === "student" ? "student" : "community",
+    tierAfter,
+    keptStudentForListing,
+    listingId: l?.id ?? null,
+    contactEmailCleared,
+    oldBouncing: bouncing.has(u.email),
+    newBouncing: bouncing.has(next.email),
+  };
+  if (dryRun) return ok(change);
+  await db.transaction(async (tx) => {
+    await tx.update(user).set({ email: next.email, tier: tierAfter }).where(eq(user.id, userId));
+    if (contactEmailCleared && l) await tx.update(listings).set({ contactEmail: null }).where(eq(listings.id, l.id));
+    await tx.delete(session).where(eq(session.userId, userId));
+  });
+  log.info("admin.email_changed", { userId, tier: tierAfter, listingId: l?.id ?? null });
+  return ok(change);
+}
+
+/** Forget that an address bounces (the person says it works, or the provider's suppression was lifted). Their listing comes back if that was all that kept it off. */
+export async function clearBounce(db: Db, raw: unknown): Promise<Result<{ cleared: boolean }>> {
+  const parsed = z.string().trim().toLowerCase().min(3).max(320).safeParse(raw);
+  if (!parsed.success) return fail("No such address.");
+  const cleared = await clearUndeliverable(db, parsed.data);
+  if (cleared) log.info("mail.undeliverable_cleared", { by: "admin" });
+  return ok({ cleared });
 }
 
 /* ------------------------------------------------------------ inventory */

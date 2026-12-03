@@ -12,7 +12,7 @@ import { semesterSpan } from "@/lib/semesters";
 import type { ListingNumbers } from "./admin-metrics";
 import { labelFor, listingSemestersByListing } from "./semesters";
 import { posterColumns, shownName } from "./names";
-import { publicListingWhere, visibleSemesterWhere } from "./visibility";
+import { posterReachableWhere, publicListingWhere, visibleSemesterWhere } from "./visibility";
 
 /**
  * Every listing as the admin sees it: its poster, where it stands and its
@@ -35,8 +35,10 @@ export interface AdminPost {
   status: string;
   /** Not on a visible semester. */
   hidden: boolean;
-  /** On the board right now (publicListingWhere: visible, open, has a photo, poster not banned). */
+  /** On the board right now (publicListingWhere: visible, open, has a photo, poster not banned, poster reachable). */
   onBoard: boolean;
+  /** Mail to the address seekers reach the poster at bounces, so it's off the board (posterReachableWhere). */
+  unreachable: boolean;
   signedInOnly: boolean;
   photos: number;
   postedAt: Date;
@@ -67,6 +69,7 @@ export async function adminPosts(db: DbOrTx, only: { ownerId?: string } = {}): P
       status: listings.status,
       hidden: sql<boolean>`not (${visibleSemesterWhere()})`,
       onBoard: sql<boolean>`(${publicListingWhere()})`,
+      unreachable: sql<boolean>`not (${posterReachableWhere()})`,
       signedInOnly: listings.signedInOnly,
       photos: sql<number>`(select count(*) from ${listingPhotos} p where p.listing_id = ${listings.id})::int`,
       postedAt: listings.postedAt,
@@ -86,6 +89,7 @@ export async function adminPosts(db: DbOrTx, only: { ownerId?: string } = {}): P
       roomsLabel: roomsChip({ roomsAvailable: p.roomsAvailable, bedrooms, roommates }),
       hidden: Boolean(p.hidden),
       onBoard: Boolean(p.onBoard),
+      unreachable: Boolean(p.unreachable),
       ownerName: shownName({ displayName }, poster, p.ownerEmail),
       shortAddress: formatAddress(address),
       semesterLabel: labelFor(list, false).label,
@@ -132,7 +136,7 @@ export function listingRows(posts: AdminPost[], numbers: Map<number, ListingNumb
       shares: n.shares,
       arrivals: n.arrivals,
       views14: n.views14,
-      flags: attentionFlags({ status: p.status, onBoard: p.onBoard, postedAt, confirmedAvailableAt, views: n.views, contacts: n.contacts, views14: n.views14 }, now),
+      flags: attentionFlags({ status: p.status, onBoard: p.onBoard, unreachable: p.unreachable, postedAt, confirmedAvailableAt, views: n.views, contacts: n.contacts, views14: n.views14 }, now),
     };
   });
   for (const [id, n] of numbers) {

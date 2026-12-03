@@ -22,4 +22,8 @@ describe("attentionFlags", () => {
     expect(attentionFlags({ ...base, contacts: 0 }, NOW)).toEqual(["no-contacts"]);
     expect(attentionFlags({ ...base, contacts: 0, views: 2 }, NOW)).toEqual([]);
   });
+  it("open but off the board because the poster's email bounces", () => {
+    expect(attentionFlags({ ...base, onBoard: false, unreachable: true }, NOW)).toEqual(["bouncing"]);
+    expect(attentionFlags({ ...base, onBoard: false, unreachable: true, status: "paused" }, NOW)).toEqual([]);
+  });
 });

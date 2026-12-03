@@ -129,7 +129,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const person = (patch: Partial<PersonDto> = {}): PersonDto => ({ id: "u1", email: "sam@example.com", name: "Sam", role: "user", tier: "student", banned: false, banReason: null, noEmail: false, lastLoginAt: null, createdAt: "2026-11-01T15:00:00.000Z", legacyNetid: null, post: null, ...patch });
+const person = (patch: Partial<PersonDto> = {}): PersonDto => ({ id: "u1", email: "sam@example.com", name: "Sam", role: "user", tier: "student", banned: false, banReason: null, noEmail: false, lastLoginAt: null, createdAt: "2026-11-01T15:00:00.000Z", legacyNetid: null, bouncing: false, post: null, ...patch });
 const SEMESTERS: SemesterRowDto[] = [
   { code: "spring27", name: "Spring 2027", active: true, archivedAt: null, postCount: 1 },
   { code: "fall26", name: "Fall 2026", active: false, archivedAt: null, postCount: 2 },
