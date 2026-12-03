@@ -6,6 +6,7 @@ import { FilterBar } from "@/components/filters/FilterBar";
 import { SaveSearchButton } from "@/components/filters/SaveSearchButton";
 import { SortBar, SortIconSelect } from "@/components/filters/SortBar";
 import { ListingsGrid } from "@/components/listings/ListingsGrid";
+import { CampusProvider } from "@/components/listings/campus-context";
 import { ListingViewProvider } from "@/components/listings/listing-view";
 import { canonicalFilterQuery, defaultSearchName, filterSearchParams, parseListingQuery, type SearchParams, withQuery } from "@/lib/listing-filters";
 import type { SessionUser } from "@/server/auth";
@@ -14,7 +15,9 @@ import { getNames } from "@/server/data/names";
 import { publicBoardCount, publicBoardListings, signedInOnlyCount } from "@/server/data/public-listings";
 import { boardSemesters, emptyActiveSemesters } from "@/server/data/semesters";
 import { digestSubscriptionFor, savedSearchesFor } from "@/server/data/digest";
+import { viewerCampus } from "@/server/campus";
 import { getViewer, type Viewer } from "@/server/viewer";
+import type { CampusKey } from "@/lib/campus";
 import { seesFullListings } from "@/lib/viewer";
 
 /** Signed in (any account): a plain title. Signed out: a page for search engines. */
@@ -41,14 +44,17 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const viewer = await getViewer();
   const params = await searchParams;
   const raw = parseListingQuery(params);
-  const query = raw.id ? { ...parseListingQuery({}), sort: raw.sort, id: raw.id, via: raw.via } : raw;
-  if (!viewer.user || !seesFullListings(viewer.level)) return <PublicBrowse query={{ ...query, openTo: undefined }} viewer={viewer} />;
+  // A share link (`?id=`) drops every filter but keeps the campus: it only changes the distances shown.
+  const query = raw.id ? { ...parseListingQuery({}), sort: raw.sort, id: raw.id, via: raw.via, campus: raw.campus } : raw;
+  const campus = await viewerCampus(viewer, query.campus);
+  if (!viewer.user || !seesFullListings(viewer.level)) return <PublicBrowse query={{ ...query, openTo: undefined }} campus={campus} viewer={viewer} />;
   const user = viewer.user;
 
   const db = await getDb();
+  const measured = { ...query, campus };
   const [result, bounds, semesters, empty, anyExists, saved, digest] = await Promise.all([
-    browseListings(db, query, user.id),
-    filterBounds(db, "full"),
+    browseListings(db, measured, user.id),
+    filterBounds(db, "full", campus),
     boardSemesters(db, "full"),
     emptyActiveSemesters(db, "full"),
     anyListingExists(db),
@@ -64,11 +70,13 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const semesterName = query.semester ? semesters.find((s) => s.code === query.semester)?.name : undefined;
 
   return (
+    <CampusProvider campus={campus}>
     <ListingViewProvider viewer={view}>
       <div className="flex flex-col gap-4">
         <FilterBar
           mode="browse"
           query={query}
+          campus={campus}
           bounds={bounds}
           semesters={semesters}
           emptySemesters={empty}
@@ -77,7 +85,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           phoneTools={<SortIconSelect sort={query.sort} />}
         />
         <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort}>
-          <SaveSearch query={query} semesterName={semesterName} saved={saved} digestOn={digest.enabled} />
+          <SaveSearch query={measured} semesterName={semesterName} saved={saved} digestOn={digest.enabled} />
         </SortBar>
         <ListingsGrid
           listings={result.listings}
@@ -88,10 +96,15 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
         />
       </div>
     </ListingViewProvider>
+    </CampusProvider>
   );
 }
 
-/** "Get alerts for this search": saves Browse's own query string, the filter half only. Any account, student or community. */
+/**
+ * "Get alerts for this search": saves Browse's own query string, the filter
+ * half only, with the campus the viewer is measuring from (so the alert
+ * matches what they see). Any account, student or community.
+ */
 function SaveSearch({
   query,
   semesterName,
@@ -130,11 +143,12 @@ async function communityExtras(user: SessionUser | null) {
  * roommate preferences, and the count of listings kept to students. A
  * community account also gets saved searches and Message poster.
  */
-async function PublicBrowse({ query, viewer }: { query: ReturnType<typeof parseListingQuery>; viewer: Viewer }) {
+async function PublicBrowse({ query, campus, viewer }: { query: ReturnType<typeof parseListingQuery>; campus: CampusKey; viewer: Viewer }) {
   const db = await getDb();
+  const measured = { ...query, campus };
   const [result, bounds, semesters, empty, anyExists, hidden, publicCount, extras] = await Promise.all([
-    publicBoardListings(db, query),
-    filterBounds(db, "public"),
+    publicBoardListings(db, measured),
+    filterBounds(db, "public", campus),
     boardSemesters(db, "public"),
     emptyActiveSemesters(db, "public"),
     anyListingExists(db),
@@ -148,11 +162,13 @@ async function PublicBrowse({ query, viewer }: { query: ReturnType<typeof parseL
   const allHidden = publicCount === 0 && hidden > 0;
   const semesterName = query.semester ? semesters.find((s) => s.code === query.semester)?.name : undefined;
   return (
+    <CampusProvider campus={campus}>
     <ListingViewProvider viewer={null} relay={extras?.relay ?? null}>
       <div className="flex flex-col gap-4">
         <FilterBar
           mode="browse"
           query={query}
+          campus={campus}
           bounds={bounds}
           semesters={semesters}
           emptySemesters={empty}
@@ -162,7 +178,7 @@ async function PublicBrowse({ query, viewer }: { query: ReturnType<typeof parseL
           signedOut
         />
         <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort}>
-          {extras && <SaveSearch query={query} semesterName={semesterName} saved={extras.saved} digestOn={extras.digest.enabled} />}
+          {extras && <SaveSearch query={measured} semesterName={semesterName} saved={extras.saved} digestOn={extras.digest.enabled} />}
         </SortBar>
         {!allHidden && <SignedInOnlyNote count={hidden} next={next} community={community} />}
         <ListingsGrid
@@ -177,5 +193,6 @@ async function PublicBrowse({ query, viewer }: { query: ReturnType<typeof parseL
         />
       </div>
     </ListingViewProvider>
+    </CampusProvider>
   );
 }

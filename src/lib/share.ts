@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { SITE } from "@/config/site";
 import { appUrl, isProductionEnv } from "@/env";
+import { type CampusKey, DEFAULT_CAMPUS } from "./campus";
 import { formatMiles } from "./distance-format";
 import { type PriceBasis, sizeSummary } from "./options";
 import { isMultiRoom, priceLines, roomsChip } from "./price";
@@ -83,7 +84,7 @@ export interface ShareCardLines {
   price: string;
   negotiable: boolean;
   semester: string;
-  /** "2 bd · 1.5 ba · 1 roommate · 0.4 mi from campus"; a multi-room listing's size chip (and total) first. */
+  /** "2 bd · 1.5 ba · 1 roommate · 0.4 mi from <campus>"; a multi-room listing's size chip (and total) first. */
   facts: string;
   title: string;
   description: string;
@@ -100,11 +101,11 @@ export function shareCardLines(l: {
   bathrooms: number | null;
   roommates: number | null;
   distanceMi: number;
-}): ShareCardLines {
+}, campus: CampusKey = DEFAULT_CAMPUS): ShareCardLines {
   const p = priceLines(l);
   const price = isMultiRoom(l) ? p.short : p.text;
   const total = isMultiRoom(l) && l.priceBasis === "total" ? `${p.main} total` : null;
-  const facts = [roomsChip(l), total, sizeSummary(l), formatMiles(l.distanceMi)].filter(Boolean).join(" · ");
+  const facts = [roomsChip(l), total, sizeSummary(l), formatMiles(l.distanceMi, campus)].filter(Boolean).join(" · ");
   return {
     price,
     negotiable: l.priceNegotiable,

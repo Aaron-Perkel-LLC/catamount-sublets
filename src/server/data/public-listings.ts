@@ -4,9 +4,10 @@ import type { DbOrTx } from "@/db";
 import { listings } from "@/db/schema";
 import { amenityCounts, listingCardTags, type AmenityFlags, type CardTag } from "@/lib/card-tags";
 import { easternDate, postedAgo } from "@/lib/dates";
-import { milesFromCampus } from "@/lib/distance";
+import { type CampusKey, DEFAULT_CAMPUS } from "@/lib/campus";
+import { milesFrom } from "@/lib/distance";
 import type { Area } from "@/lib/geo-fuzz";
-import { filterCount, type ListingQuery } from "@/lib/listing-filters";
+import { campusOf, filterCount, type ListingQuery } from "@/lib/listing-filters";
 import { neighborhoodAt } from "@/lib/neighborhood";
 import { type PriceBasis, sizeSummary, UTILITY_KINDS, type UtilityKind, type UtilityPayer } from "@/lib/options";
 import { publicTitle } from "@/lib/public-title";
@@ -98,7 +99,7 @@ type PublicRow = {
 /** One listing, projected. The caller has already checked it is on the signed-out board. */
 export function toPublicListing(
   r: PublicRow,
-  extra: { semesterLabel: string; semesterCodes: string[]; photos: { display: string; thumb: string | null }[] },
+  extra: { semesterLabel: string; semesterCodes: string[]; photos: { display: string; thumb: string | null }[]; campus?: CampusKey },
 ): PublicListing {
   if (r.areaLat === null || r.areaLon === null) throw new Error(`listing ${r.id} has no area`);
   const area: Area = { lat: r.areaLat, lon: r.areaLon, radiusM: PUBLIC_AREA.radiusM };
@@ -134,7 +135,7 @@ export function toPublicListing(
     bathrooms: r.bathrooms,
     roommates: r.roommates,
     sizeSummary: sizeSummary(r),
-    distanceMi: Math.round(milesFromCampus(area.lat, area.lon) * 10) / 10,
+    distanceMi: Math.round(milesFrom(extra.campus ?? DEFAULT_CAMPUS, area.lat, area.lon) * 10) / 10,
     neighborhood,
     area,
     amenities,
@@ -147,13 +148,13 @@ export function toPublicListing(
   };
 }
 
-async function project(db: DbOrTx, rows: PublicRow[]): Promise<PublicListing[]> {
+async function project(db: DbOrTx, rows: PublicRow[], campus: CampusKey = DEFAULT_CAMPUS): Promise<PublicListing[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const [photos, semesters] = await Promise.all([photosByListing(db, ids), listingSemestersByListing(db, ids)]);
   const out = rows.map((r) => {
     const { label, codes } = labelFor(semesters.get(r.id) ?? [], true);
-    return toPublicListing(r, { semesterLabel: label, semesterCodes: codes, photos: photos.get(r.id) ?? [] });
+    return toPublicListing(r, { semesterLabel: label, semesterCodes: codes, photos: photos.get(r.id) ?? [], campus });
   });
   const counts = amenityCounts(out);
   return out.map((l) => {
@@ -175,20 +176,21 @@ export interface PublicBrowseResult {
  */
 async function publicBoardRows(db: DbOrTx, q: ListingQuery, narrow?: SQL): Promise<PublicRow[]> {
   const query = { ...q, openTo: undefined };
-  const distance = campusDistanceMiles("public");
+  const distance = campusDistanceMiles("public", campusOf(query));
   const where = narrow ? and(listingFilterWhere(query, "public"), narrow)! : listingFilterWhere(query, "public");
   return db.select(PUBLIC_COLUMNS).from(listings).where(where).orderBy(...orderFor(query.sort, distance)).limit(BROWSE_LIMIT);
 }
 
 export async function publicBoardListings(db: DbOrTx, q: ListingQuery): Promise<PublicBrowseResult> {
-  return { listings: await project(db, await publicBoardRows(db, q)), filterCount: filterCount({ ...q, openTo: undefined }) };
+  return { listings: await project(db, await publicBoardRows(db, q), campusOf(q)), filterCount: filterCount({ ...q, openTo: undefined }) };
 }
 
 /**
  * One listing in the weekly digest: the share card's fields (shareCardLines,
  * which must not grow), its share link, and when it was posted. The same
  * shape for every audience; the distance is always from the approximate
- * area, as on the share card, because an email can be forwarded.
+ * area, as on the share card, because an email can be forwarded, and from
+ * the campus the saved search measures from.
  */
 export interface DigestListing {
   id: number;
@@ -235,7 +237,7 @@ export async function newBoardListings(
         bedrooms: d.bedrooms,
         bathrooms: d.bathrooms,
         roommates: d.roommates,
-        distanceMi: Math.round(milesFromCampus(area.lat, area.lon) * 10) / 10,
+        distanceMi: Math.round(milesFrom(campusOf(q), area.lat, area.lon) * 10) / 10,
         shareUrl: d.shareUrl,
         thumb: d.photos[0]?.thumb ?? null,
       };
@@ -243,7 +245,7 @@ export async function newBoardListings(
   }
   const rows = await publicBoardRows(db, q, narrow);
   const posted = new Map(rows.map((r) => [r.id, r.postedAt]));
-  return (await project(db, rows)).map((l) => ({
+  return (await project(db, rows, campusOf(q))).map((l) => ({
     id: l.id,
     postedAt: posted.get(l.id)!.toISOString(),
     price: l.price,
