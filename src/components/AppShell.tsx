@@ -93,9 +93,10 @@ export async function AppShell({ user, children }: { user: SessionUser; children
           </Suspense>
         </nav>
       </header>
-      {holiday && <HolidayLights />}
       {/* Students' frame only: signed-out visitors (PublicShell) don't get it, and a community account sees what they see. */}
       {seesFullListings(level) && <AnnouncementBanner announcement={announcement} />}
+      {/* Below the banner, so the lights hang from the last bar over the page, not in a gap between two bars. */}
+      {holiday && <HolidayLights />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <ShareSheetProvider>{children}</ShareSheetProvider>
       </main>
