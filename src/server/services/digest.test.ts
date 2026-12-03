@@ -501,7 +501,7 @@ describe("saved searches", () => {
     expect(r.ok).toBe(true);
     const [row] = await savedSearchesFor(db, me);
     expect(row).toMatchObject({ name: "Pets", query: "min_price=100&max_price=900&amenities=ac&amenities=pets" });
-    expect(parseSavedQuery(row.query)).toEqual(parseListingQuery({ min_price: "100", max_price: "900", amenities: ["ac", "pets"] }));
+    expect(parseSavedQuery(row.query)).toEqual(parseListingQuery({ min_price: "100", max_price: "900", amenities: ["ac", "pets"], from: "uvm" }));
     const again = await digest.saveSearch(db, me, { query: "max_price=900&min_price=100&amenities=pets&amenities=ac", name: "Again", enableDigest: false });
     expect(again).toEqual({ ok: false, error: "You've already saved this search." });
   });

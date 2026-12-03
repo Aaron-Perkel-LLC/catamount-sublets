@@ -6,7 +6,8 @@ import { amenityCounts, listingCardTags, type AmenityFlags, type CardTag } from 
 import { shareUrl } from "@/lib/share";
 import { postedAgo, shortDate } from "@/lib/dates";
 import { formatAddress, listingMapLinks } from "@/lib/format";
-import { filterCount, type ListingQuery } from "@/lib/listing-filters";
+import { type CampusKey, DEFAULT_CAMPUS } from "@/lib/campus";
+import { campusOf, filterCount, type ListingQuery } from "@/lib/listing-filters";
 import {
   type PriceBasis,
   AMENITY_FILTERS,
@@ -106,7 +107,7 @@ const AMENITY_COLUMNS: Record<AmenityKey, PgColumn> = {
  * filters apply to every audience.
  */
 export function listingFilterWhere(q: ListingQuery, audience: Audience): SQL {
-  const distance = campusDistanceMiles(audience);
+  const distance = campusDistanceMiles(audience, campusOf(q));
   const parts: (SQL | undefined)[] = [audienceWhere(audience)];
   if (q.minPrice !== undefined && q.maxPrice !== undefined) {
     parts.push(gte(listings.pricePerRoom, q.minPrice), lte(listings.pricePerRoom, q.maxPrice));
@@ -173,7 +174,7 @@ export async function browseListings(db: DbOrTx, q: ListingQuery, viewerId: stri
  * so anything the digest finds is on Browse with the same filters.
  */
 export async function boardListings(db: DbOrTx, q: ListingQuery, opts: { viewerId: string | null; narrow?: SQL }): Promise<ListingDto[]> {
-  const distance = campusDistanceMiles("full");
+  const distance = campusDistanceMiles("full", campusOf(q));
   const where = opts.narrow ? and(listingFilterWhere(q, "full"), opts.narrow)! : listingFilterWhere(q, "full");
   const rows = await db
     .select({ l: listings, email: user.email, poster: posterColumns, distanceMi: distance })
@@ -191,8 +192,13 @@ export async function boardListings(db: DbOrTx, q: ListingQuery, opts: { viewerI
  * hidden too. With neither a viewer nor anyVisibility it finds nothing: a
  * full listing is never for a viewer nobody vouched for.
  */
-export async function listingForViewer(db: DbOrTx, id: number, viewerId: string | null, opts: { anyVisibility?: boolean } = {}): Promise<ListingDto | null> {
-  const distance = campusDistanceMiles("full");
+export async function listingForViewer(
+  db: DbOrTx,
+  id: number,
+  viewerId: string | null,
+  opts: { anyVisibility?: boolean; campus?: CampusKey } = {},
+): Promise<ListingDto | null> {
+  const distance = campusDistanceMiles("full", opts.campus);
   const visible = opts.anyVisibility ? sql`true` : viewerId ? or(publicListingWhere(), eq(listings.userId, viewerId))! : sql`false`;
   const rows = await db
     .select({ l: listings, email: user.email, poster: posterColumns, distanceMi: distance })
@@ -311,8 +317,8 @@ export interface FilterBounds {
  * filters) to the nearest $50, distance to the nearest half mile; defaults
  * when the board is empty.
  */
-export async function filterBounds(db: DbOrTx, audience: Audience): Promise<FilterBounds> {
-  const distance = campusDistanceMiles(audience);
+export async function filterBounds(db: DbOrTx, audience: Audience, campus: CampusKey = DEFAULT_CAMPUS): Promise<FilterBounds> {
+  const distance = campusDistanceMiles(audience, campus);
   const [row] = await db
     .select({
       min: sql<number | null>`min(${listings.pricePerRoom})::float`,

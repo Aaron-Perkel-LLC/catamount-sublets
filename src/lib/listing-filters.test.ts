@@ -60,13 +60,28 @@ describe("saved searches use Browse's query string", () => {
 
   it("reads a stored search back exactly as Browse reads its URL", () => {
     const stored = canonicalFilterQuery("semester=spring27&max_distance=1.5&negotiable=1&open_to=women&amenities=laundry");
-    expect(parseSavedQuery(stored)).toEqual(parseListingQuery({ semester: "spring27", max_distance: "1.5", negotiable: "1", open_to: "women", amenities: ["laundry"] }));
+    // With the campus made explicit: a stored search without `from=` measures from the default.
+    expect(parseSavedQuery(stored)).toEqual(parseListingQuery({ semester: "spring27", max_distance: "1.5", negotiable: "1", open_to: "women", amenities: ["laundry"], from: "uvm" }));
     expect(parseSavedQuery("amenities=ac&amenities=pets").amenities).toEqual(["ac", "pets"]);
+  });
+
+  it("carries the campus in the URL, and stores the default as no campus at all", () => {
+    expect(parseListingQuery({ from: "champlain" }).campus).toBe("champlain");
+    expect(parseListingQuery({ from: "mars" }).campus).toBeUndefined();
+    expect(parseListingQuery({}).campus).toBeUndefined();
+    expect(filterSearchParams(parseListingQuery({ max_distance: "1", from: "champlain" })).toString()).toBe("max_distance=1&from=champlain");
+    // Every search saved before the picker has no `from=`, so it keeps its exact stored string.
+    expect(canonicalFilterQuery("max_distance=1&from=uvm")).toBe("max_distance=1");
+    expect(canonicalFilterQuery("max_distance=1")).toBe("max_distance=1");
+    expect(canonicalFilterQuery("from=champlain&max_distance=1")).toBe("max_distance=1&from=champlain");
+    expect(parseSavedQuery("max_distance=1").campus).toBe("uvm");
+    expect(parseSavedQuery("max_distance=1&from=champlain").campus).toBe("champlain");
+    expect(describeFilters(parseSavedQuery("max_distance=1&from=champlain"))).toBe("Within 1 mi of Champlain");
   });
 
   it("describes the filters in words, cut to fit a name", () => {
     const q = parseListingQuery({ semester: "spring27", min_price: "0", max_price: "900", max_distance: "1", amenities: ["furnished", "pets"] });
-    expect(describeFilters(q, "Spring 2027")).toBe("Spring 2027 · Up to $900 · Within 1 mi · Furnished, Pets OK");
+    expect(describeFilters(q, "Spring 2027")).toBe("Spring 2027 · Up to $900 · Within 1 mi of UVM · Furnished, Pets OK");
     expect(describeFilters(parseListingQuery({}))).toBe("Every new listing");
     const long = parseListingQuery({ semester: "spring27", min_price: "500", max_price: "900", max_distance: "1.5", amenities: ["furnished", "parking", "laundry", "dishwasher", "ac", "pets"], negotiable: "1", open_to: "nonbinary" });
     const name = defaultSearchName(long, "Spring 2027", 60);

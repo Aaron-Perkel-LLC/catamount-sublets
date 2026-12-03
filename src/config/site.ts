@@ -125,6 +125,21 @@ export const ADMIN_INBOX: string | undefined = ALLOWED_EMAILS[0];
 export const CAMPUS = { lat: 44.477435, lon: -73.195323 } as const;
 
 /**
+ * The points Browse and Map can measure distance from ("0.4 mi from
+ * Champlain"). The first is the default, the one every saved search stored
+ * before the picker means, and the one share cards and listing pages use.
+ * `school` is the SCHOOLS key whose students start on it. The medical center
+ * is left out: it is about 0.2 mi from Waterman, so it would change nothing.
+ */
+export const CAMPUSES = [
+  { key: "uvm", name: "UVM", lat: CAMPUS.lat, lon: CAMPUS.lon, school: "uvm" },
+  // Champlain's hilltop campus off South Willard Street.
+  { key: "champlain", name: "Champlain", lat: 44.474, lon: -73.2048, school: "champlain" },
+] as const satisfies readonly { key: string; name: string; lat: number; lon: number; school: SchoolKey }[];
+
+export type CampusKey = (typeof CAMPUSES)[number]["key"];
+
+/**
  * What a signed-out visitor sees instead of the address (src/server/data/public-listings.ts).
  * The circle is keyed by the gridM-square cell the true point falls in (so
  * listings in one house share a circle) and centered minOffsetM–maxOffsetM

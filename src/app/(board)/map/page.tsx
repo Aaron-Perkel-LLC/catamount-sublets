@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { ACCESS, SITE } from "@/config/site";
 import { getDb } from "@/db";
 import { FilterBar } from "@/components/filters/FilterBar";
+import { CampusProvider } from "@/components/listings/campus-context";
 import { ListingViewProvider } from "@/components/listings/listing-view";
 import { MapViewLoader } from "@/components/map/MapViewLoader";
 import { AllSignedInOnly, SignedInOnlyNote } from "@/components/listings/SignedInOnlyNote";
 import { filterSearchParams, parseListingQuery, type SearchParams, withQuery } from "@/lib/listing-filters";
 import { seesFullListings } from "@/lib/viewer";
 import { getNames } from "@/server/data/names";
+import { viewerCampus } from "@/server/campus";
 import { getViewer, type Viewer } from "@/server/viewer";
+import type { CampusKey } from "@/lib/campus";
 import { browseListings, filterBounds } from "@/server/data/listings";
 import { publicBoardCount, publicBoardListings, signedInOnlyCount } from "@/server/data/public-listings";
 import { boardSemesters, emptyActiveSemesters } from "@/server/data/semesters";
@@ -27,12 +30,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MapPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const viewer = await getViewer();
   const query = { ...parseListingQuery(await searchParams), id: undefined, via: undefined };
-  if (!viewer.user || !seesFullListings(viewer.level)) return <PublicMap query={{ ...query, openTo: undefined }} viewer={viewer} />;
+  const campus = await viewerCampus(viewer, query.campus);
+  if (!viewer.user || !seesFullListings(viewer.level)) return <PublicMap query={{ ...query, openTo: undefined }} campus={campus} viewer={viewer} />;
   const user = viewer.user;
   const db = await getDb();
   const [result, bounds, semesters, empty] = await Promise.all([
-    browseListings(db, query, user.id),
-    filterBounds(db, "full"),
+    browseListings(db, { ...query, campus }, user.id),
+    filterBounds(db, "full", campus),
     boardSemesters(db, "full"),
     emptyActiveSemesters(db, "full"),
   ]);
@@ -42,11 +46,13 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
     email: user.email,
   };
   return (
+    <CampusProvider campus={campus}>
     <ListingViewProvider viewer={view}>
       <div className="flex flex-col gap-4">
         <FilterBar
           mode="map"
           query={query}
+          campus={campus}
           bounds={bounds}
           semesters={semesters}
           emptySemesters={empty}
@@ -57,15 +63,16 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
         <MapViewLoader listings={result.listings} />
       </div>
     </ListingViewProvider>
+    </CampusProvider>
   );
 }
 
 /** The public map (signed out, or a community account): PublicListing only, each drawn as its approximate area (MapView), never a pin. */
-async function PublicMap({ query, viewer }: { query: ReturnType<typeof parseListingQuery>; viewer: Viewer }) {
+async function PublicMap({ query, campus, viewer }: { query: ReturnType<typeof parseListingQuery>; campus: CampusKey; viewer: Viewer }) {
   const db = await getDb();
   const [result, bounds, semesters, empty, hidden, publicCount, names] = await Promise.all([
-    publicBoardListings(db, query),
-    filterBounds(db, "public"),
+    publicBoardListings(db, { ...query, campus }),
+    filterBounds(db, "public", campus),
     boardSemesters(db, "public"),
     emptyActiveSemesters(db, "public"),
     signedInOnlyCount(db),
@@ -77,11 +84,13 @@ async function PublicMap({ query, viewer }: { query: ReturnType<typeof parseList
   const next = withQuery("/map", filterSearchParams(query));
   const allHidden = publicCount === 0 && hidden > 0;
   return (
+    <CampusProvider campus={campus}>
     <ListingViewProvider viewer={null} relay={relay}>
       <div className="flex flex-col gap-4">
         <FilterBar
           mode="map"
           query={query}
+          campus={campus}
           bounds={bounds}
           semesters={semesters}
           emptySemesters={empty}
@@ -94,5 +103,6 @@ async function PublicMap({ query, viewer }: { query: ReturnType<typeof parseList
         <MapViewLoader listings={result.listings} />
       </div>
     </ListingViewProvider>
+    </CampusProvider>
   );
 }

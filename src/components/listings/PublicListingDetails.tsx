@@ -2,6 +2,7 @@ import { Bed, Calendar, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ACCESS } from "@/config/site";
+import type { CampusKey } from "@/lib/campus";
 import { formatMiles } from "@/lib/distance-format";
 import { roomsChip } from "@/lib/price";
 import type { PublicListing } from "@/server/data/public-listings";
@@ -22,8 +23,11 @@ export function PublicListingDetails({
   headingLevel = "h2",
   community = false,
   cta,
+  campus,
 }: {
   listing: PublicListing;
+  /** The campus distanceMi was measured from; the default when left out. */
+  campus?: CampusKey;
   headingLevel?: "h1" | "h2";
   community?: boolean;
   cta?: ReactNode;
@@ -35,7 +39,7 @@ export function PublicListingDetails({
       <div className="flex flex-col gap-1">
         <Heading className="text-lg font-bold text-ink">{listing.title}</Heading>
         <PriceTag listing={listing} />
-        <p className="text-sm text-ink-2">{formatMiles(listing.distanceMi)}</p>
+        <p className="text-sm text-ink-2">{formatMiles(listing.distanceMi, campus)}</p>
         <p className="text-sm text-ink-3">Posted {listing.postedAgo}</p>
       </div>
 

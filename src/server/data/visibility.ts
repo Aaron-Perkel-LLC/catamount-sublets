@@ -1,5 +1,5 @@
 import { and, eq, exists, sql, type SQL } from "drizzle-orm";
-import { CAMPUS } from "@/config/site";
+import { campusPoint, type CampusKey, DEFAULT_CAMPUS } from "@/lib/campus";
 import { listingPhotos, listings, listingSemesters, semesters, user } from "@/db/schema";
 import type { Audience } from "@/lib/viewer";
 
@@ -69,16 +69,17 @@ export function audienceWhere(audience: Audience): SQL {
 }
 
 /**
- * Miles from campus, as the legacy computed it in SQL: the spherical law of
+ * Miles from a campus (the viewer's pick; Waterman by default), as the legacy computed it in SQL: the spherical law of
  * cosines with a LEAST(1, …) guard so acos never sees 1.0000001 and returns
  * NULL. Double precision in, so no casts per row. For "public", it measures
  * from the area's center, so neither the filter nor the sort can be used to
  * close in on the true point.
  */
-export function campusDistanceMiles(audience: Audience): SQL<number> {
+export function campusDistanceMiles(audience: Audience, campus: CampusKey = DEFAULT_CAMPUS): SQL<number> {
   const [pLat, pLon] = audience === "public" ? [listings.areaLat, listings.areaLon] : [listings.lat, listings.lon];
-  const lat = sql`radians(${CAMPUS.lat})`;
-  const lon = sql`radians(${CAMPUS.lon})`;
+  const c = campusPoint(campus);
+  const lat = sql`radians(${c.lat})`;
+  const lon = sql`radians(${c.lon})`;
   return sql<number>`3959 * acos(least(1::double precision,
       cos(${lat}) * cos(radians(${pLat})) * cos(radians(${pLon}) - ${lon})
     + sin(${lat}) * sin(radians(${pLat}))))`;

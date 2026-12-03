@@ -8,6 +8,7 @@ import { formatMiles } from "@/lib/distance-format";
 import { priceLines, roomsChip } from "@/lib/price";
 import type { EventSource } from "@/lib/options";
 import type { ListingDto } from "@/server/data/listings";
+import { useCampus } from "./campus-context";
 import { ContactPanel } from "./ContactPanel";
 import { useShareSheet } from "@/components/share/share-sheet";
 import { UtilitiesAndAmenities } from "./facts";
@@ -38,6 +39,7 @@ export function ListingModal({
   actions?: ReactNode;
 }) {
   const router = useRouter();
+  const campus = useCampus();
   const [panel, setPanel] = useState<"email" | "phone" | null>(null);
   const { open: openShare } = useShareSheet();
   const share = () => openShare({ url: listing.shareUrl, price: priceLines(listing).short, semester: listing.semesterLabel, listingId: listing.id, source });
@@ -91,7 +93,7 @@ export function ListingModal({
   const chip = roomsChip(listing);
 
   // Only the distance up here: the semester and the size have their own rows below.
-  const facts = formatMiles(listing.distanceMi);
+  const facts = formatMiles(listing.distanceMi, campus);
   const useApple = prefersAppleMaps();
   const canContact = !listing.isMine;
 
