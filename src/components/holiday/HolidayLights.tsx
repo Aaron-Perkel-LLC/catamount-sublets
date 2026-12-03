@@ -1,7 +1,8 @@
 /**
- * A strand of string lights hung from the header's bottom edge, for the
- * holiday season (src/lib/season.ts decides when; this only draws). It is a
- * strip in the page's flow, so it never sits over the announcement, a heading
+ * A strand of string lights hung from the bottom edge of the header (or of
+ * the announcement banner when one shows), for the holiday season
+ * (src/lib/season.ts decides when; this only draws). It is a strip in the
+ * page's flow, so it never sits over the announcement, a heading
  * or the filter bar, and it has no z-index, so the phone menu and every
  * dialog open over it. Nothing moves. The colours are the bulbs' own (maple,
  * an orange amber, the soft chart blue, pine) and are used nowhere else.
