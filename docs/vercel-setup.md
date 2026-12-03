@@ -68,8 +68,18 @@ The weekly saved-search digest sends from `digest@updates.catamountsublets.com` 
    If Resend instead shows the older MX + TXT pair for `send.updates` (`MX 10 feedback-smtp.us-east-1.amazonses.com`, `TXT "v=spf1 include:amazonses.com ~all"`), add those. Use whatever the dashboard lists for this domain.
 3. **DMARC**: nothing new is required. The root's `_dmarc` (`v=DMARC1; p=none;`) covers `updates.` because there is no `sp=`. Once a few weekly sends have passed cleanly, tightening the root to `p=quarantine` (or adding `_dmarc.updates` with `p=quarantine`) is what Microsoft 365 rewards. That is a separate decision.
 4. Nothing at `updates` itself (no MX, no A): replies go to Reply-To, and the return-path records handle bounces.
-5. Press **Verify** in Resend. Create a second sending-only API key scoped to `updates.catamountsublets.com` and set it as `RESEND_DIGEST_API_KEY` (Production, plus Preview if you want to send a test from a preview). `sendMail` uses it for the digest and for the message relay (community accounts writing to posters, from `messages@updates.catamountsublets.com`, phase 31); everything else keeps the root-scoped `RESEND_API_KEY`. Admin → Digest refuses to turn on while it is missing, and the relay's form says messaging is unavailable (`relayBlockers()`). A preview needs it set for Preview to send a relay test (only to your own listing: previews send through production Resend).
+5. Press **Verify** in Resend. Create a second sending-only API key scoped to `updates.catamountsublets.com` and set it as `RESEND_DIGEST_API_KEY` (Production, plus Preview if you want to send a test from a preview). `sendMail` uses it for the digest and the admin's group email; the message relay has its own subdomain and key (5b); everything else keeps the root-scoped `RESEND_API_KEY`. Admin → Digest refuses to turn on while it is missing.
 6. Then, in order: set `MAILING_ADDRESS` (the footer's postal address; an env var because the repo is public, read only in `src/server/digest-config.ts`, which is `server-only`) for the same environments and redeploy, Admin → **Digest** → pick an account → **Send a test to me** and check where it lands at a `uvm.edu` inbox, then **Turn on**.
+
+### 5b. The message relay's sending subdomain (`SITE.mailMessagesDomain`; Aaron's)
+
+Messages people send a poster through the site go from `relay@messages.catamountsublets.com` (`SITE.mailFromMessages`), a third Resend domain, so a complaint about a group email or the digest can't keep a seeker's message out of a poster's inbox, and the other way around. Reply-To is the sender.
+
+1. Resend → Domains → **Add domain** `messages.catamountsublets.com`, region **us-east-1**, click and open tracking **off**.
+2. Add the records Resend shows in Cloudflare, **DNS only (grey cloud)**. Same shape as 5a with `messages` in place of `updates`: a TXT at `resend._domainkey.messages` (the DKIM key, new for this domain) and the return-path records at `send.messages` (and `rsend.messages` if listed).
+3. **DMARC**: nothing new. The root's `_dmarc` covers the subdomain, and both DKIM (`d=messages.…`) and the return path are under it, so relaxed alignment passes.
+4. Press **Verify**. Create a sending-only API key scoped to `messages.catamountsublets.com` and set it as `RESEND_MESSAGES_API_KEY` for Production (and Preview, to test from one: only to your own listing, because previews send through production Resend). Redeploy.
+5. While the key is missing the relay's form says messaging is unavailable (`relayBlockers()`); it never falls back to another key. Check: message your own listing from a second account and read the headers (`dkim=pass header.d=messages.…`, `dmarc=pass`).
 
 ## 6. Vercel Cron
 

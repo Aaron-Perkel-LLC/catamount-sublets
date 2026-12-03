@@ -14,10 +14,19 @@ export function digestMailingAddress(): string {
 
 /**
  * The Resend sending key scoped to SITE.mailDigestDomain (the updates
- * subdomain). The digest and the message relay send with this one only,
+ * subdomain). The digest and the admin's group email send with this one only,
  * never the root-scoped RESEND_API_KEY, which Resend would refuse from the
  * subdomain.
  */
 export function digestResendKey(): string | undefined {
   return process.env.RESEND_DIGEST_API_KEY || undefined;
+}
+
+/**
+ * The Resend sending key scoped to SITE.mailMessagesDomain (the messages
+ * subdomain). The message relay sends with this one only: no fallback to the
+ * updates key or the root key, which Resend would refuse from this subdomain.
+ */
+export function messagesResendKey(): string | undefined {
+  return process.env.RESEND_MESSAGES_API_KEY || undefined;
 }

@@ -9,7 +9,7 @@ import { EMAIL_COLOURS, EmailLayout, muted, paragraph } from "./layout";
  * A message someone sent a poster through the site's relay
  * (src/server/services/poster-message.ts): a student, or a community account
  * (an address outside the schools), which is labelled so.
- * Sent from the updates subdomain with Reply-To set to the sender, so a reply
+ * Sent from the messages subdomain with Reply-To set to the sender, so a reply
  * goes straight to them. The sender's text is only ever text nodes and <br>s:
  * no links are made from it, and the relay refuses messages that hold one.
  * The listing is named by price and semester, never the address.

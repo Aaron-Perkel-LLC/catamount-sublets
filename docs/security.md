@@ -60,8 +60,9 @@ Migration 0017 adds the column and makes every account before it a student.
   listings are off the board, so they get none. Messages are 20–1500 characters with
   no links (refused, not stripped); 5 per sender a day, 1 per sender per
   listing a day, 10 per listing a day. Sent from
-  `messages@updates.catamountsublets.com` with `RESEND_DIGEST_API_KEY`, never
-  the root domain that sends sign-in codes, so spam reports can't touch code
+  `relay@messages.catamountsublets.com` with `RESEND_MESSAGES_API_KEY`, never
+  the root domain that sends sign-in codes or the `updates.` subdomain that
+  sends bulk mail, so spam reports on one kind can't touch another's
   delivery; no key means no send (`relayBlockers()`), never a fallback.
   Reply-To is the sender, so the poster's address stays hidden until they
   reply. The email labels the sender as outside the schools, carries a scam

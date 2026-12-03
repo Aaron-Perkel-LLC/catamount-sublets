@@ -15,11 +15,14 @@ export async function register() {
   log.info("boot.mail", {
     env: process.env.VERCEL_ENV ?? "local",
     resendKey: Boolean(process.env.RESEND_API_KEY),
-    // The updates subdomain's key: the digest and the message relay refuse to send without it (digestBlockers(), relayBlockers()).
+    // The updates subdomain's key: the digest and the admin's group email refuse to send without it (digestBlockers()).
     updatesKey: Boolean(process.env.RESEND_DIGEST_API_KEY),
+    // The messages subdomain's key: the message relay refuses to send without it (relayBlockers()).
+    messagesKey: Boolean(process.env.RESEND_MESSAGES_API_KEY),
     mode: mailMode(),
   });
   if (mailMode() === "resend" && !process.env.RESEND_DIGEST_API_KEY) log.warn("boot.updates_key_missing");
+  if (mailMode() === "resend" && !process.env.RESEND_MESSAGES_API_KEY) log.warn("boot.messages_key_missing");
   if (isProductionEnv() && !process.env.RESEND_API_KEY) {
     throw new Error("RESEND_API_KEY is not set in production; refusing to start");
   }
