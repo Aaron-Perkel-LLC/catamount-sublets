@@ -54,9 +54,10 @@ export const sentInTests: { to: string; subject: string; kind: MailKind; text: s
 
 /**
  * Codes come from the transactional sender, the admin's notices from their
- * own, the notes signed by the author from the author, and the weekly digest
- * and the message relay from the updates subdomain, so bulk mail's and
- * strangers' messages' reputation stays apart from codes'.
+ * own, the notes signed by the author from the author, the weekly digest and
+ * the admin's group email from the updates subdomain, and the message relay
+ * from the messages subdomain, so codes', bulk mail's and people's messages'
+ * reputations each stay apart from the others'.
  */
 export function senderFor(kind: MailKind): string {
   if (kind === "digest") return SITE.mailFromDigest;
@@ -68,20 +69,28 @@ export function senderFor(kind: MailKind): string {
 }
 
 /**
- * The key a message goes out with. The digest's and the relay's is passed in
- * by the caller (digestResendKey(), server-only, scoped in Resend to the
- * updates subdomain); everything else uses the root-scoped RESEND_API_KEY.
- * No fallback for either: the root key can't send from the subdomain, and
- * the relay must never go out from the address that sends codes. (This file
- * stays importable by the admin scripts, so it does not read the key itself.)
+ * The kinds that go from a subdomain with that subdomain's own key, and the
+ * key's name: the digest and the admin's group email from updates, the
+ * message relay from messages.
  */
-/** The kinds that go from the updates subdomain, with its own key: the digest, the admin's group email and the message relay. */
-export function usesUpdatesKey(kind: MailKind): boolean {
-  return kind === "digest" || kind === "email_group" || kind === "poster_message";
+export function subdomainKeyName(kind: MailKind): "RESEND_DIGEST_API_KEY" | "RESEND_MESSAGES_API_KEY" | null {
+  if (kind === "digest" || kind === "email_group") return "RESEND_DIGEST_API_KEY";
+  if (kind === "poster_message") return "RESEND_MESSAGES_API_KEY";
+  return null;
 }
 
-export function apiKeyFor(kind: MailKind, updatesKey: string | undefined): { key: string | undefined; name: string } {
-  return usesUpdatesKey(kind) ? { key: updatesKey, name: "RESEND_DIGEST_API_KEY" } : { key: process.env.RESEND_API_KEY, name: "RESEND_API_KEY" };
+/**
+ * The key a message goes out with. A subdomain's is passed in by the caller
+ * (digestResendKey() or messagesResendKey(), server-only, each scoped in
+ * Resend to its subdomain); everything else uses the root-scoped
+ * RESEND_API_KEY. No fallback for a subdomain's: another domain's key can't
+ * send from it, and the relay must never go out from the address that sends
+ * codes. (This file stays importable by the admin scripts, so it does not
+ * read those keys itself.)
+ */
+export function apiKeyFor(kind: MailKind, subdomainKey: string | undefined): { key: string | undefined; name: string } {
+  const name = subdomainKeyName(kind);
+  return name ? { key: subdomainKey, name } : { key: process.env.RESEND_API_KEY, name: "RESEND_API_KEY" };
 }
 
 const clients = new Map<string, Resend>();
@@ -110,7 +119,7 @@ export interface SendMailArgs {
    * List-Unsubscribe-Post, so mail clients can offer one-click unsubscribe.
    */
   oneClickUnsubscribeUrl?: string;
-  /** Kinds "digest", "email_group" and "poster_message" only: the updates subdomain's sending key (digestResendKey()). Required there; ignored otherwise. */
+  /** Kinds "digest" and "email_group": the updates subdomain's sending key (digestResendKey()); kind "poster_message": the messages subdomain's (messagesResendKey()). Required there; ignored otherwise. */
   apiKey?: string;
 }
 

@@ -55,7 +55,7 @@ export function MessagesTab({ relay }: { relay: RelayAdminDto }) {
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <Card title="Relayed messages" tip={`Messages from community accounts (addresses outside the schools) to posters, sent from the updates subdomain with Reply-To the sender. Kept ${POSTER_MESSAGE_RETENTION_DAYS} days.`}>
+      <Card title="Relayed messages" tip={`Messages from community accounts (addresses outside the schools) to posters, sent from the messages subdomain with Reply-To the sender. Kept ${POSTER_MESSAGE_RETENTION_DAYS} days.`}>
         <dl className="grid grid-cols-2 gap-3">
           {relay.counts.map((c) => (
             <div key={c.days} className="flex flex-col gap-0.5">

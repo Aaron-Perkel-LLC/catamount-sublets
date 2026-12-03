@@ -17,7 +17,7 @@ import {
   settlePosterMessage,
 } from "@/server/data/poster-messages";
 import { assertWritable, ReadOnlyError } from "@/server/data/settings";
-import { digestResendKey } from "@/server/digest-config";
+import { messagesResendKey } from "@/server/digest-config";
 import { mailMode, sendMail } from "@/server/email/send";
 import { log } from "@/server/log";
 import { RATE_LIMITS, type RateLimitRule, takeRateLimit } from "@/server/rate-limit";
@@ -27,7 +27,7 @@ import { RATE_LIMITS, type RateLimitRule, takeRateLimit } from "@/server/rate-li
  * site. For a community account (an address outside the schools) it is the
  * only way, because they may not see the poster's contact details; for a
  * student it is the easy way, next to the poster's own email and phone, and
- * it makes every message a recorded contact. The email goes from the updates
+ * it makes every message a recorded contact. The email goes from the messages
  * subdomain (never the address that sends sign-in codes) with Reply-To set to
  * the sender, so the poster answers them directly and the site is out of the
  * conversation.
@@ -56,10 +56,10 @@ export interface RelaySender {
   tier: string;
 }
 
-/** Why the relay cannot send at all here; empty when it can. Mail that would need the updates key never falls back to the root key. */
+/** Why the relay cannot send at all here; empty when it can. Mail that would need the messages subdomain's key never falls back to another key. */
 export function relayBlockers(): string[] {
   if (mailMode() === "unconfigured") return ["RESEND_API_KEY is not set on this deployment."];
-  if (mailMode() === "resend" && !digestResendKey()) return ["RESEND_DIGEST_API_KEY (the updates subdomain's sending key) is not set on this deployment."];
+  if (mailMode() === "resend" && !messagesResendKey()) return ["RESEND_MESSAGES_API_KEY (the messages subdomain's sending key) is not set on this deployment."];
   return [];
 }
 
@@ -150,7 +150,7 @@ export async function sendPosterMessage(db: Db, sender: RelaySender, raw: unknow
     replyTo: sender.email,
     ref: id,
     idempotencyKey: key,
-    apiKey: digestResendKey(),
+    apiKey: messagesResendKey(),
   });
   if (!sent.ok) {
     await settlePosterMessage(db, id, { status: "failed", error: sent.error ?? "The send failed." });

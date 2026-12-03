@@ -60,7 +60,7 @@ beforeEach(async () => {
 });
 
 describe("the message relay", () => {
-  it("emails the poster from the updates subdomain, Reply-To the sender, labelled and with the scam warning, and stores it", async () => {
+  it("emails the poster from the messages subdomain, Reply-To the sender, labelled and with the scam warning, and stores it", async () => {
     const p = await mkListing("contact@example.org");
     expect(await relayStatusFor(db, community, p.listingId)).toBe("open");
     expect(await sendPosterMessage(db, community, msg(p.listingId))).toEqual({ ok: true, duplicate: false });

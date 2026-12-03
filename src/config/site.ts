@@ -37,12 +37,14 @@ export const SITE = {
    */
   mailFromGroup: "Aaron at Catamount Sublets <aaron@updates.catamountsublets.com>",
   /**
-   * Messages relayed from community accounts to posters. On the updates
-   * subdomain (sent with its own key, like the digest), never login@: if
-   * people mark relayed mail as spam, the address that sends sign-in codes
-   * keeps its reputation.
+   * Messages people send a poster through the site (the relay). On their own
+   * subdomain, verified in Resend separately and sent with its own key
+   * (docs/vercel-setup.md §5b): a spam report on a relayed message can't
+   * touch the address that sends sign-in codes, and one on a group email or
+   * the digest can't keep a seeker's message out of a poster's inbox.
    */
-  mailFromMessages: "Catamount Sublets <messages@updates.catamountsublets.com>",
+  mailMessagesDomain: "messages.catamountsublets.com",
+  mailFromMessages: "Catamount Sublets <relay@messages.catamountsublets.com>",
   /*
    * The digest footer's postal address is not here: it is the MAILING_ADDRESS
    * env var, read only by src/server/digest-config.ts (server-only), because
