@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (me?.role !== "admin") return children;
   const waiting = await countPendingAccessRequests(await getDb());
   return (
-    <AdminShell viewer={{ signature: me.name && me.name !== me.email.split("@")[0] ? me.name : null, isAdmin: true }} waiting={waiting}>
+    <AdminShell viewer={{ signature: me.name && me.name !== me.email.split("@")[0] ? me.name : null, isAdmin: true, email: me.email }} waiting={waiting}>
       {children}
     </AdminShell>
   );

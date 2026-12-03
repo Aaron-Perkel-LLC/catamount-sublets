@@ -42,8 +42,8 @@ export async function requirePosterOrThrow(): Promise<SessionUser> {
   return v.user;
 }
 
-/** A community account, or ForbiddenError: the message relay is theirs alone. */
-export async function requireCommunityOrThrow(): Promise<SessionUser> {
+/** Any signed-in account that may message posters through the site, or ForbiddenError. */
+export async function requireMessengerOrThrow(): Promise<SessionUser> {
   const v = await getViewer();
   if (!v.user || !canMessagePosters(v.level)) throw new ForbiddenError();
   return v.user;

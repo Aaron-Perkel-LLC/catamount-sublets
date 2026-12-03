@@ -17,6 +17,8 @@ import { PublicListingModal } from "./PublicListingModal";
 export interface Viewer {
   /** The name to sign an email with, or null when it is just the email's local part. */
   signature: string | null;
+  /** Their own sign-in email: where a poster's reply to a message sent through the site goes. */
+  email: string;
   isAdmin: boolean;
 }
 
@@ -101,7 +103,7 @@ export function ListingViewProvider({
       {children}
       {current &&
         (isPublicListing(current) ? (
-          <PublicListingModal key={current.id} listing={current} onClose={close} relay={relay} />
+          <PublicListingModal key={current.id} listing={current} source={source} onClose={close} relay={relay} />
         ) : (
           viewer && <ListingModal key={current.id} listing={current} source={source} viewer={viewer} onClose={close} actions={Actions && <Actions listing={current} close={close} />} />
         ))}

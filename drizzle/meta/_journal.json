@@ -127,6 +127,13 @@
       "when": 1796045344438,
       "tag": "0017_community",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796303904976,
+      "tag": "0018_message_sent",
+      "breakpoints": true
     }
   ]
 }

@@ -22,7 +22,7 @@ function prefersAppleMaps(): boolean {
 /**
  * The listing view. A centered dialog on a desktop; at phone widths a
  * full-screen sheet whose top bar (close, share) and bottom bar (price,
- * Email, Call) stay put while the photos and details scroll between them.
+ * Message, Call) stay put while the photos and details scroll between them.
  */
 export function ListingModal({
   listing,
@@ -155,11 +155,11 @@ export function ListingModal({
                     </p>
                     {listing.confirmedAvailable && <p className="text-sm font-bold text-included-ink">Confirmed available {listing.confirmedAvailable}</p>}
                   </div>
-                  {/* On a phone, Share is in the top bar and Email/Call in the bar at the bottom: one of each. */}
+                  {/* On a phone, Share is in the top bar and Message/Call in the bar at the bottom: one of each. */}
                   <div className="flex flex-wrap gap-2">
                     {canContact && (
                       <button type="button" className="btn-primary hidden gap-2 px-3 py-2 text-sm sm:inline-flex" onClick={() => setPanel("email")}>
-                        <Mail className="h-4 w-4" aria-hidden /> Email
+                        <Mail className="h-4 w-4" aria-hidden /> Message
                       </button>
                     )}
                     {canContact && listing.hasPhone && (
@@ -231,7 +231,7 @@ export function ListingModal({
             {price}
             <div className="flex gap-2">
               <button type="button" className="btn-primary gap-2 px-3 py-2 text-sm" onClick={() => setPanel("email")}>
-                <Mail className="h-4 w-4" aria-hidden /> Email
+                <Mail className="h-4 w-4" aria-hidden /> Message
               </button>
               {listing.hasPhone && (
                 <button type="button" className="btn-primary gap-2 px-3 py-2 text-sm" onClick={() => setPanel("phone")}>

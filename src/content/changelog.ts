@@ -19,6 +19,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-03",
+    title: "Message a poster without leaving the site",
+    body: "Message on a listing now sends your note to the poster straight from the site, and they reply to your email. Their email address is still right there if you'd rather write from your own email app.",
+  },
+  {
     date: "2026-12-02",
     title: `${SCHOOLS[1].name} students, and everyone else`,
     body: `${SCHOOLS[1].name} students and staff can now sign in with their school email and post, just like at ${SCHOOLS[0].name}. Anyone else can sign in with any email to save searches and message posters through the site; they see what signed-out visitors see, never your address or contact. To stop their messages, turn them off on My post.`,

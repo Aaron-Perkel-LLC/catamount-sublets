@@ -82,10 +82,45 @@ describe("the message relay", () => {
     expect(row).toMatchObject({ senderId: community.id, posterId: p.id, status: "sent", body });
   });
 
-  it("is for community accounts only: a student is told to use the contact panel", async () => {
+  it("is open to students too: about any listing they can see, unlabelled, past the outside-messages switch, and counted as a contact", async () => {
     const p = await mkListing();
-    expect(await sendPosterMessage(db, student, msg(p.listingId))).toMatchObject({ ok: false });
-    expect(await relayStatusFor(db, student, p.listingId)).toBe("not_found");
+    const poster = { id: p.id, email: p.email, role: "user" as const, tier: "student" as const };
+    // Kept to students and closed to outside messages: neither stops a student.
+    await setListingVisibility(db, p.listingId, admin, true);
+    expect(await setOutsideMessagesFor(db, poster, false)).toEqual({ ok: true });
+    expect(await relayStatusFor(db, student, p.listingId)).toBe("open");
+    expect(await relayStatusFor(db, community, p.listingId)).toBe("not_found");
+    expect(await sendPosterMessage(db, student, msg(p.listingId, { source: "browse" }))).toEqual({ ok: true, duplicate: false });
+    expect(sentInTests).toHaveLength(1);
+    const m = sentInTests[0];
+    expect(m.to).toBe(p.email);
+    expect(m.replyTo).toBe("jdoe@uvm.edu");
+    expect(m.subject).not.toContain(ACCESS.outside);
+    expect(m.text).not.toContain(ACCESS.outside);
+    expect(m.text).toContain("From a student signed in with a school email");
+    expect(m.text).not.toContain("We don't check who");
+    const events = await db.select().from(s.listingEvents).where(eq(s.listingEvents.listingId, p.listingId));
+    expect(events).toEqual([expect.objectContaining({ type: "message_sent", source: "browse", viewerTier: "student" })]);
+  });
+
+  it("records a community account's message as a contact too, once per send, and never the admin's", async () => {
+    const p = await mkListing();
+    const once = msg(p.listingId);
+    expect(await sendPosterMessage(db, community, once)).toEqual({ ok: true, duplicate: false });
+    expect(await sendPosterMessage(db, community, once)).toEqual({ ok: true, duplicate: true });
+    const events = await db.select().from(s.listingEvents).where(eq(s.listingEvents.listingId, p.listingId));
+    expect(events).toEqual([expect.objectContaining({ type: "message_sent", source: null, viewerTier: "community" })]);
+
+    const adminUser = { id: await mkUser("boss@uvm.edu", "student"), email: "boss@uvm.edu", role: "admin" as const, tier: "student" };
+    expect(await sendPosterMessage(db, adminUser, msg(p.listingId))).toEqual({ ok: true, duplicate: false });
+    expect(await db.select().from(s.listingEvents).where(eq(s.listingEvents.listingId, p.listingId))).toHaveLength(1);
+  });
+
+  it("asks for a full name before the form opens", async () => {
+    const p = await mkListing();
+    const nameless = { id: await mkUser("nn@uvm.edu", "student", false), email: "nn@uvm.edu", role: "user" as const, tier: "student" };
+    expect(await relayStatusFor(db, nameless, p.listingId)).toBe("needs_name");
+    expect(await sendPosterMessage(db, nameless, msg(p.listingId))).toMatchObject({ ok: false });
     expect(sentInTests).toHaveLength(0);
   });
 

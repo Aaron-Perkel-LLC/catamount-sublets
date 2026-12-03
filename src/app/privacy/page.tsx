@@ -7,7 +7,7 @@ import { SITE_TIME_ZONE } from "@/lib/dates";
 export const metadata: Metadata = { title: `Privacy · ${SITE.name}`, alternates: { canonical: "/privacy" } };
 
 /** Bump whenever this page changes what it says. */
-const LAST_UPDATED = "2026-12-02";
+const LAST_UPDATED = "2026-12-03";
 
 /** What the site keeps, who sees it, and how to get rid of it. Plain words, no legalese. */
 export default async function PrivacyPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
@@ -49,7 +49,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
           can post and see every listing in full; any other address sees what signed-out visitors see and can message posters.
         </p>
         <p>
-          If you message a poster through the site: your message, your name and email, which listing it was about, and when. The poster
+          If you message a poster through the site (anyone signed in can): your message, your name and email, which listing it was about, and when. The poster
           gets your name and email with the message so they can reply to you directly. We keep messages for 180 days to deal with abuse,
           then delete them; they also go when either account is deleted.
         </p>

@@ -9,6 +9,7 @@ import {
   EVENTS_PER_MINUTE,
   type EventSource,
   type EventType,
+  SERVER_EVENT_TYPES,
   SHARE_EVENT_TYPES,
   SHARE_TARGETS,
   type ShareTarget,
@@ -46,6 +47,7 @@ export interface EventInput {
 export async function recordEvent(db: DbOrTx, actor: { id: string; role: "user" | "admin"; tier: string }, input: EventInput): Promise<RecordResult> {
   if (!Number.isInteger(input.listingId) || input.listingId <= 0 || !(input.type in EVENT_TYPES)) return "invalid";
   const type = input.type as EventType;
+  if (SERVER_EVENT_TYPES.includes(type)) return "invalid";
   const level = viewerLevelOf(actor);
   const full = seesFullListings(level);
   if (!full && CONTACT_EVENT_TYPES.includes(type)) return "invalid";
@@ -83,6 +85,29 @@ export async function recordEvent(db: DbOrTx, actor: { id: string; role: "user" 
     .onConflictDoNothing({ target: listingEvents.dedupeKey })
     .returning({ id: listingEvents.id });
   return inserted.length > 0 ? "stored" : "duplicate";
+}
+
+/**
+ * A message the relay sent (src/server/services/poster-message.ts), recorded
+ * as a contact once the send succeeded. The relay has already checked the
+ * listing against the sender's audience and that it isn't their own; this
+ * only keeps the admin's sends out (like every other event of theirs) and
+ * takes the semester from the listing. No per-minute limit: the relay's own
+ * daily limits come first.
+ */
+export async function recordMessageSent(db: DbOrTx, actor: { id: string; role: "user" | "admin"; tier: string }, listingId: number, source: EventSource | null): Promise<RecordResult> {
+  const viewerTier = eventViewerTier(viewerLevelOf(actor));
+  if (viewerTier === null) return "excluded";
+  const [listing] = await db
+    .select({ userId: listings.userId, semesterCode: listingSemesters.semesterCode })
+    .from(listings)
+    .leftJoin(listingSemesters, and(eq(listingSemesters.listingId, listings.id), eq(listingSemesters.position, 0)))
+    .where(eq(listings.id, listingId))
+    .limit(1);
+  if (!listing) return "invalid";
+  if (listing.userId === actor.id) return "excluded";
+  await db.insert(listingEvents).values({ listingId, actorKey: actorKey(actor.id), semesterCode: listing.semesterCode, type: "message_sent", source, viewerTier });
+  return "stored";
 }
 
 /**

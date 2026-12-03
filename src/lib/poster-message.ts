@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { EVENT_SOURCES } from "./options";
 
 /**
- * A message a community account sends a poster through the site (the relay,
+ * A message a signed-in account sends a poster through the site (the relay,
  * src/server/services/poster-message.ts). One schema for the form and the
  * Server Action. Links are refused outright: a poster can ask for one when
  * they reply, and a relay that carries no links is a poor tool for phishing.
@@ -37,8 +38,12 @@ export function containsLink(text: string): boolean {
   return BARE_DOMAIN.test(normalized.replace(EMAIL_ADDRESS, " "));
 }
 
-/** What the Message poster form shows: open, the poster turned it off, the relay can't send here, or nothing (not a listing they can see). */
-export type RelayStatus = "open" | "not_accepting" | "unavailable" | "not_found";
+/**
+ * What the Message poster form shows: open, the sender has no full name yet
+ * (posters see it), the poster turned messages from outside the schools off,
+ * the relay can't send here, or nothing (not a listing they can see).
+ */
+export type RelayStatus = "open" | "needs_name" | "not_accepting" | "unavailable" | "not_found";
 
 export const LINK_REFUSAL = "Leave links out; the poster can ask for them when they reply. (If it isn't a link, add a space after the period.)";
 
@@ -56,5 +61,7 @@ export const posterMessageInput = z.object({
     ),
   /** One per opened form, so a double tap or a retry is one message. */
   idempotencyKey: z.string().uuid(),
+  /** Where the listing was opened from, for the contact event; anything unknown is dropped. */
+  source: z.enum(EVENT_SOURCES).nullish().catch(null),
 });
 export type PosterMessageInput = z.input<typeof posterMessageInput>;

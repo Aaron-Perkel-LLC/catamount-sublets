@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { LinkPending } from "@/components/LinkPending";
+import type { EventSource } from "@/lib/options";
 import type { PublicListing } from "@/server/data/public-listings";
 import { Gallery } from "./Gallery";
 import { MessagePoster, type RelaySender } from "./MessagePoster";
@@ -15,7 +16,17 @@ import { PublicListingDetails } from "./PublicListingDetails";
  * community account, `relay`). No address, map link, poster, Email, Call or
  * Share: none of it is in a PublicListing to show.
  */
-export function PublicListingModal({ listing, onClose, relay }: { listing: PublicListing; onClose: () => void; relay?: RelaySender | null }) {
+export function PublicListingModal({
+  listing,
+  source,
+  onClose,
+  relay,
+}: {
+  listing: PublicListing;
+  source: EventSource;
+  onClose: () => void;
+  relay?: RelaySender | null;
+}) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
 
@@ -84,7 +95,7 @@ export function PublicListingModal({ listing, onClose, relay }: { listing: Publi
             </button>
           </div>
           <div className="p-4 sm:p-6">
-            <PublicListingDetails listing={listing} community={Boolean(relay)} cta={relay ? <MessagePoster listingId={listing.id} sender={relay} /> : undefined} />
+            <PublicListingDetails listing={listing} community={Boolean(relay)} cta={relay ? <MessagePoster listingId={listing.id} sender={relay} source={source} /> : undefined} />
           </div>
         </div>
       </div>

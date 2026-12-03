@@ -39,6 +39,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
   const view = {
     signature: user.name && user.name !== user.email.split("@")[0] ? user.name : null,
     isAdmin: user.role === "admin",
+    email: user.email,
   };
   return (
     <ListingViewProvider viewer={view}>

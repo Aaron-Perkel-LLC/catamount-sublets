@@ -43,6 +43,9 @@ describe("recordEvent: viewer tiers", () => {
       expect(await recordEvent(db, community, { listingId: pub.id, type: "listing_open", source: "browse" })).toBe("stored");
       expect(await recordEvent(db, community, { listingId: pub.id, type: "copy_email" })).toBe("invalid");
       expect(await recordEvent(db, community, { listingId: pub.id, type: "dial" })).toBe("invalid");
+      // A message sent through the site is recorded by the relay alone: the beacon can't make one up, for anyone.
+      expect(await recordEvent(db, community, { listingId: pub.id, type: "message_sent" })).toBe("invalid");
+      expect(await recordEvent(db, viewer, { listingId: pub.id, type: "message_sent" })).toBe("invalid");
       expect(await recordEvent(db, viewer, { listingId: pub.id, type: "listing_open" })).toBe("stored");
       const rows = await db.select({ tier: s.listingEvents.viewerTier }).from(s.listingEvents).where(sql`${s.listingEvents.listingId} = ${pub.id}`);
       expect(rows.map((r) => r.tier).sort()).toEqual(["community", "student"]);

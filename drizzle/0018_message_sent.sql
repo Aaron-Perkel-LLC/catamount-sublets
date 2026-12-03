@@ -1,0 +1,2 @@
+ALTER TABLE "listing_events" DROP CONSTRAINT "listing_events_type_check";--> statement-breakpoint
+ALTER TABLE "listing_events" ADD CONSTRAINT "listing_events_type_check" CHECK ("listing_events"."type" in ('listing_open', 'map_pin_open', 'share_open', 'share_arrival', 'share_target', 'email_click', 'call_click', 'copy_email', 'copy_phone', 'copy_message', 'mail_app', 'dial', 'text', 'message_sent'));
