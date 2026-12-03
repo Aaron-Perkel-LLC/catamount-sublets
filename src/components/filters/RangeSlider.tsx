@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 /**
  * Two native range inputs laid over one track. Native, so it works with a
@@ -91,8 +91,11 @@ export function SingleRange({
   anyLabel,
   onChange,
   onCommit,
+  heading,
 }: {
   label: string;
+  /** Shown in place of the label (which stays the slider's accessible name), for a heading with a control in it. */
+  heading?: ReactNode;
   min: number;
   max: number;
   step: number;
@@ -106,8 +109,8 @@ export function SingleRange({
   const pct = ((value - min) / Math.max(1e-9, max - min)) * 100;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="font-bold">{label}</span>
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        {heading ?? <span className="font-bold">{label}</span>}
         <span className="text-ink-2" aria-hidden>
           {isAny ? anyLabel : format(value)}
         </span>

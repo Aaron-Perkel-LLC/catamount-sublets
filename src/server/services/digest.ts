@@ -8,7 +8,8 @@ import DigestEmail, { type DigestEmailProps, type DigestListingLine, digestSubje
 import { appUrl } from "@/env";
 import { easternClock } from "@/lib/dates";
 import { deleteSearchInput, digestToggleInput, renameSearchInput, saveSearchInput } from "@/lib/digest";
-import { canonicalFilterQuery, describeFilters, parseSavedQuery } from "@/lib/listing-filters";
+import type { CampusKey } from "@/lib/campus";
+import { campusOf, canonicalFilterQuery, describeFilters, filterSearchParams, parseSavedQuery, withQuery } from "@/lib/listing-filters";
 import { shareCardLines } from "@/lib/share";
 import { type Audience, audienceFor, viewerLevelOf } from "@/lib/viewer";
 import {
@@ -179,18 +180,20 @@ export async function recipientAudience(db: DbOrTx, userId: string): Promise<Aud
  */
 export async function buildDigest(db: DbOrTx, c: { userId: string; searches: { name: string; query: string }[] }, window: { since: Date; until: Date }): Promise<BuiltDigest> {
   const audience = await recipientAudience(db, c.userId);
-  const merged = new Map<number, { l: DigestListing; matched: string[] }>();
+  // A listing two searches find keeps the first one's distance (and campus).
+  const merged = new Map<number, { l: DigestListing; campus: CampusKey; matched: string[] }>();
   for (const s of c.searches) {
-    const found = await newBoardListings(db, parseSavedQuery(s.query), { audience, recipientId: c.userId, ...window });
+    const q = parseSavedQuery(s.query);
+    const found = await newBoardListings(db, q, { audience, recipientId: c.userId, ...window });
     for (const l of found) {
       const m = merged.get(l.id);
       if (m) m.matched.push(s.name);
-      else merged.set(l.id, { l, matched: [s.name] });
+      else merged.set(l.id, { l, campus: campusOf(q), matched: [s.name] });
     }
   }
   const all = [...merged.values()].sort((a, b) => b.l.postedAt.localeCompare(a.l.postedAt) || b.l.id - a.l.id);
-  const lines = all.slice(0, DIGEST.maxListingsShown).map(({ l, matched }) => {
-    const card = shareCardLines(l);
+  const lines = all.slice(0, DIGEST.maxListingsShown).map(({ l, campus, matched }) => {
+    const card = shareCardLines(l, campus);
     return { id: l.id, price: card.price, negotiable: card.negotiable, semester: card.semester, facts: card.facts, url: l.shareUrl, matched };
   });
   const firstThumb = DIGEST.firstListingThumbnail ? (all[0]?.l.thumb ?? null) : null;
@@ -531,7 +534,7 @@ export async function myAlerts(db: DbOrTx, userId: string): Promise<MyAlerts> {
     max: DIGEST.maxSavedSearches,
     searches: rows.map((r) => {
       const q = parseSavedQuery(r.query);
-      return { id: r.id, name: r.name, summary: describeFilters(q, q.semester ? names.get(q.semester) : undefined), href: r.query ? `/browse?${r.query}` : "/browse" };
+      return { id: r.id, name: r.name, summary: describeFilters(q, q.semester ? names.get(q.semester) : undefined), href: withQuery("/browse", filterSearchParams(q)) };
     }),
   };
 }

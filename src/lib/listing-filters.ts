@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CAMPUS_KEYS, CAMPUS_PARAM, type CampusKey, campusPoint, DEFAULT_CAMPUS } from "./campus";
 import { formatMoney } from "./format";
 import {
   AMENITY_FILTER_VALUES,
@@ -24,6 +25,13 @@ export interface ListingQuery {
   maxPrice?: number;
   semester?: string;
   maxDistance?: number;
+  /**
+   * Where distances are measured from (`from=`), when the URL says. Pages
+   * fill a missing one from the viewer (src/server/campus.ts) before the data
+   * layer sees the query; anything that reads it without doing so gets the
+   * default (campusOf()).
+   */
+  campus?: CampusKey;
   amenities: AmenityFilter[];
   negotiable: boolean;
   openTo?: OpenToFilter;
@@ -49,6 +57,7 @@ const many = (v: string | string[] | undefined): string[] => (Array.isArray(v) ?
 const money = z.coerce.number().min(0).max(1_000_000).optional().catch(undefined);
 const distance = z.coerce.number().positive().max(10_000).optional().catch(undefined);
 const sort = z.enum(LISTING_SORT_VALUES).catch("newest");
+const campus = z.enum(CAMPUS_KEYS as [CampusKey, ...CampusKey[]]).optional().catch(undefined);
 const openTo = z.enum(OPEN_TO_VALUES).optional().catch(undefined);
 const amenity = z.enum(AMENITY_FILTER_VALUES);
 const id = z.coerce.number().int().positive().optional().catch(undefined);
@@ -71,6 +80,7 @@ export function parseListingQuery(params: SearchParams): ListingQuery {
     maxPrice,
     semester: semesterRaw && /^[a-z0-9_-]{1,40}$/i.test(semesterRaw) ? semesterRaw : undefined,
     maxDistance: distance.parse(one(params.max_distance)),
+    campus: campus.parse(one(params[CAMPUS_PARAM])),
     amenities: [...new Set(many(params.amenities).filter((a) => amenity.safeParse(a).success))] as AmenityFilter[],
     negotiable: one(params.negotiable) === "1",
     openTo: openTo.parse(one(params.open_to)),
@@ -115,6 +125,7 @@ export function filterSearchParams(q: ListingQuery): URLSearchParams {
   if (q.openTo) p.set("open_to", q.openTo);
   if (q.minRooms !== undefined) p.set("rooms", String(q.minRooms));
   if (q.noRoommates) p.set("no_roommates", "1");
+  if (q.campus) p.set(CAMPUS_PARAM, q.campus);
   return p;
 }
 
@@ -137,12 +148,24 @@ export function searchParamsFromString(query: string): SearchParams {
  */
 export function canonicalFilterQuery(query: string): string {
   const q = parseListingQuery(searchParamsFromString(query));
-  return filterSearchParams({ ...q, amenities: [...q.amenities].sort() }).toString();
+  // The default campus is stored as no `from=`, so every search saved before the picker already means it.
+  const from = q.campus === DEFAULT_CAMPUS ? undefined : q.campus;
+  return filterSearchParams({ ...q, campus: from, amenities: [...q.amenities].sort() }).toString();
 }
 
-/** A stored saved search, read back exactly as Browse reads its URL. */
+/**
+ * A stored saved search, read back as Browse reads its URL, with the campus
+ * made explicit (a stored search without `from=` means the default), so a
+ * link built from it opens on the campus it was saved with.
+ */
 export function parseSavedQuery(query: string): ListingQuery {
-  return parseListingQuery(searchParamsFromString(query));
+  const q = parseListingQuery(searchParamsFromString(query));
+  return { ...q, campus: campusOf(q) };
+}
+
+/** The campus a query measures from: its own, or the default. */
+export function campusOf(q: Pick<ListingQuery, "campus">): CampusKey {
+  return q.campus ?? DEFAULT_CAMPUS;
 }
 
 /**
@@ -154,7 +177,7 @@ export function describeFilters(q: ListingQuery, semesterName?: string): string 
   const bits: string[] = [];
   if (q.semester) bits.push(semesterName ?? q.semester);
   if (q.minPrice !== undefined && q.maxPrice !== undefined) bits.push(q.minPrice > 0 ? `${formatMoney(q.minPrice)}–${formatMoney(q.maxPrice)}` : `Up to ${formatMoney(q.maxPrice)}`);
-  if (q.maxDistance !== undefined) bits.push(`Within ${q.maxDistance} mi`);
+  if (q.maxDistance !== undefined) bits.push(`Within ${q.maxDistance} mi of ${campusPoint(campusOf(q)).name}`);
   if (q.amenities.length) bits.push(q.amenities.map((a) => AMENITY_FILTERS[a].label).join(", "));
   if (q.negotiable) bits.push("Negotiable");
   if (q.openTo) bits.push(OPEN_TO_FILTERS[q.openTo].label);

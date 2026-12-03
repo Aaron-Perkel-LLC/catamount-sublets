@@ -7,7 +7,7 @@
  * Every PR with a user-visible change adds an entry here (CLAUDE.md).
  * School names come from SCHOOLS (CLAUDE.md rule 4).
  */
-import { SCHOOLS } from "@/config/site";
+import { CAMPUSES, SCHOOLS } from "@/config/site";
 
 export interface ChangelogEntry {
   /** Eastern calendar date, "YYYY-MM-DD". */
@@ -18,6 +18,12 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    date: "2026-12-03",
+    title: "Distance from your campus",
+    body: `Distances on Browse and Map can now be measured from ${CAMPUSES.map((c) => c.name).join(" or ")}: pick one beside the distance slider. It starts on your own school, remembers your choice, and saved searches and alerts keep the campus they were saved with.`,
+    link: { href: "/browse", label: "Browse" },
+  },
   {
     date: "2026-12-03",
     title: "Message a poster without leaving the site",

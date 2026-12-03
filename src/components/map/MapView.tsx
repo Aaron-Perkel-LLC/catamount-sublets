@@ -13,7 +13,8 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { CAMPUS } from "@/config/site";
+import { campusPoint } from "@/lib/campus";
+import { useCampus } from "../listings/campus-context";
 import { pinGroupKey } from "@/lib/distance";
 import { formatMoney } from "@/lib/format";
 import { isMultiRoom, priceLines, roomsChip } from "@/lib/price";
@@ -45,6 +46,20 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
   useEffect(() => {
     listingsRef.current = listings;
   }, [listings]);
+  // The campus pin is the one distances are measured from (the filter bar's pick).
+  const campus = campusPoint(useCampus());
+  const campusRef = useRef(campus);
+  const campusPin = useRef<Marker | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  // A new pick moves the campus pin. Declared before the listings effect, so that effect's refit includes the new pin.
+  useEffect(() => {
+    campusRef.current = campus;
+    const pin = campusPin.current;
+    if (!pin) return;
+    pin.setLngLat([campus.lon, campus.lat]);
+    pin.getElement().title = campus.name;
+  }, [campus, mapReady]);
+
   useEffect(() => {
     openRef.current = open;
   }, [open]);
@@ -53,7 +68,6 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
   // in MapViewLoader, alongside this chunk's download) so the map is built
   // once, with the right style; the raster is only ever a fallback. Starting
   // on the raster and swapping used to cost a dozen tiles and a style rebuild.
-  const [mapReady, setMapReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const firstFit = useRef(true);
   useEffect(() => {
@@ -66,12 +80,12 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
     const build = (style: StyleSpecification, vector: boolean) => {
       if (cancelled) return;
       // Open straight on the listings, so the first tiles fetched are the ones kept.
-      const initial = boundsOf(listingsRef.current);
+      const initial = boundsOf(listingsRef.current, campusRef.current);
       try {
         map = new MlMap({
           container: el,
           style,
-          ...(initial ? { bounds: initial, fitBoundsOptions: FIT } : { center: [CAMPUS.lon, CAMPUS.lat], zoom: 14 }),
+          ...(initial ? { bounds: initial, fitBoundsOptions: FIT } : { center: [campusRef.current.lon, campusRef.current.lat], zoom: 14 }),
           maxZoom: MAP_MAX_ZOOM,
           attributionControl: false,
         });
@@ -91,8 +105,8 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
       built.on("load", () => drawAreas(built, listingsRef.current));
       const campusEl = document.createElement("div");
       campusEl.className = "campus-pin";
-      campusEl.title = "Campus";
-      new Marker({ element: campusEl }).setLngLat([CAMPUS.lon, CAMPUS.lat]).addTo(map);
+      campusEl.title = campusRef.current.name;
+      campusPin.current = new Marker({ element: campusEl }).setLngLat([campusRef.current.lon, campusRef.current.lat]).addTo(map);
       setMapReady(true);
 
       if (vector) stopWatching = watchVectorMap(map);
@@ -129,7 +143,7 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
       groups.set(key, [...(groups.get(key) ?? []), l]);
     }
     const bounds = new LngLatBounds();
-    bounds.extend([CAMPUS.lon, CAMPUS.lat]);
+    bounds.extend([campusRef.current.lon, campusRef.current.lat]);
 
     for (const group of groups.values()) {
       // Cheapest per room first, as the price sort and filter compare them.
@@ -224,10 +238,10 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
 const FIT = { padding: { top: 70, left: 60, right: 90, bottom: 50 }, maxZoom: 16 };
 
 /** Campus plus every listing, or null when there are none. */
-function boundsOf(listings: BoardListing[]): LngLatBounds | null {
+function boundsOf(listings: BoardListing[], campus: { lat: number; lon: number }): LngLatBounds | null {
   if (listings.length === 0) return null;
   const b = new LngLatBounds();
-  b.extend([CAMPUS.lon, CAMPUS.lat]);
+  b.extend([campus.lon, campus.lat]);
   for (const l of listings) {
     const p = pointOf(l);
     b.extend([p.lon, p.lat]);

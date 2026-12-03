@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import type { EventSource } from "@/lib/options";
 import type { PublicListing } from "@/server/data/public-listings";
+import { useCampus } from "./campus-context";
 import { Gallery } from "./Gallery";
 import { MessagePoster, type RelaySender } from "./MessagePoster";
 import { PublicListingDetails } from "./PublicListingDetails";
@@ -28,6 +29,7 @@ export function PublicListingModal({
   relay?: RelaySender | null;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
+  const campus = useCampus();
   const closeBtn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -95,7 +97,7 @@ export function PublicListingModal({
             </button>
           </div>
           <div className="p-4 sm:p-6">
-            <PublicListingDetails listing={listing} community={Boolean(relay)} cta={relay ? <MessagePoster listingId={listing.id} sender={relay} source={source} /> : undefined} />
+            <PublicListingDetails listing={listing} campus={campus} community={Boolean(relay)} cta={relay ? <MessagePoster listingId={listing.id} sender={relay} source={source} /> : undefined} />
           </div>
         </div>
       </div>

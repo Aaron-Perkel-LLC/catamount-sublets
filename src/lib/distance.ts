@@ -1,4 +1,5 @@
 import { CAMPUS } from "@/config/site";
+import { campusPoint, type CampusKey } from "./campus";
 
 const EARTH_RADIUS_MILES = 3959;
 
@@ -13,13 +14,15 @@ export function milesBetween(lat1: number, lon1: number, lat2: number, lon2: num
   return 2 * EARTH_RADIUS_MILES * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+/** Miles from Waterman, the legacy's point: the 50-mile posting guard. */
 export function milesFromCampus(lat: number, lon: number): number {
   return milesBetween(CAMPUS.lat, CAMPUS.lon, lat, lon);
 }
 
-/** "0.4 mi from campus"; the legacy showed one decimal. */
-export function formatMilesFromCampus(miles: number): string {
-  return `${miles.toFixed(1)} mi from campus`;
+/** Miles from a campus the viewer picked (Browse, Map, the digest). */
+export function milesFrom(campus: CampusKey, lat: number, lon: number): number {
+  const c = campusPoint(campus);
+  return milesBetween(c.lat, c.lon, lat, lon);
 }
 
 /** Listings within about 10 m share a map pin: coordinates to four decimals. */

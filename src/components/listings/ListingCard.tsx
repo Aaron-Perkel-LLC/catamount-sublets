@@ -6,6 +6,7 @@ import { priceLines } from "@/lib/price";
 import type { EventSource } from "@/lib/options";
 import { type BoardListing, headingOf, isPublicListing } from "./board-listing";
 import { preloadPhoto } from "./Gallery";
+import { useCampus } from "./campus-context";
 import { useListingView } from "./listing-view";
 
 /**
@@ -15,9 +16,10 @@ import { useListingView } from "./listing-view";
  */
 export function ListingCard({ listing, source }: { listing: BoardListing; source: EventSource }) {
   const { open } = useListingView();
+  const campus = useCampus();
   const [imgFailed, setImgFailed] = useState(0);
   const cover = listing.photos[0];
-  const facts = [formatMiles(listing.distanceMi), listing.sizeSummary].filter(Boolean).join(" · ");
+  const facts = [formatMiles(listing.distanceMi, campus), listing.sizeSummary].filter(Boolean).join(" · ");
   const heading = headingOf(listing);
   const p = priceLines(listing);
 

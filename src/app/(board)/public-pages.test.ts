@@ -22,6 +22,11 @@ vi.mock("@/server/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/auth")>()),
   getSessionUser: async () => h.user,
 }));
+// No campus cookie: the campus comes from the URL or the viewer's school.
+vi.mock("next/headers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/headers")>()),
+  cookies: async () => ({ get: () => undefined }),
+}));
 vi.mock("next/og", () => ({
   ImageResponse: class {
     constructor(element: unknown) {

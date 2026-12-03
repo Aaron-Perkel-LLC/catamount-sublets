@@ -96,6 +96,10 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
           day&apos;s code, with no name or email. Search engines and link previews are not counted.
         </p>
         <p>Page-view counts through Vercel Web Analytics, which sets no cookies and keeps no record of who you are.</p>
+        <p>
+          If you pick which campus to measure distances from, your browser keeps that choice in a cookie that holds only the campus. It
+          isn&apos;t tied to you or sent anywhere else.
+        </p>
       </section>
       <section className="flex flex-col gap-3 text-ink-2">
         <h2 className="text-lg font-bold text-ink">Who sees it</h2>

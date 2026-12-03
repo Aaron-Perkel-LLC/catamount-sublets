@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import * as s from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
-import { milesFromCampus } from "@/lib/distance";
+import { milesFrom, milesFromCampus } from "@/lib/distance";
 import { cellCenter, gridCell, metersBetween, offsetPoint } from "@/lib/geo-fuzz";
 import { listingInput } from "@/lib/listing-input";
 import { AMENITY_KEYS, UTILITY_KINDS } from "@/lib/options";
@@ -106,6 +106,24 @@ describe("the public projection", () => {
   it("measures distance from the circle's center, to a tenth of a mile", async () => {
     const one = (await publicListingById(db, secretId))!;
     expect(one.distanceMi).toBe(Math.round(milesFromCampus(one.area.lat, one.area.lon) * 10) / 10);
+  });
+
+  it("measures from the campus the query names, for every audience and the digest", async () => {
+    const q = parseListingQuery({ from: "champlain" });
+    const pub = (await publicBoardListings(db, q)).listings.find((x) => x.id === secretId)!;
+    expect(pub.distanceMi).toBe(Math.round(milesFrom("champlain", pub.area.lat, pub.area.lon) * 10) / 10);
+    const dto = (await browseListings(db, q, viewerId)).listings.find((x) => x.id === secretId)!;
+    expect(dto.distanceMi).toBeCloseTo(milesFrom("champlain", dto.lat, dto.lon), 6);
+    const uvm = (await browseListings(db, parseListingQuery({}), viewerId)).listings.find((x) => x.id === secretId)!;
+    expect(uvm.distanceMi).toBeCloseTo(milesFromCampus(dto.lat, dto.lon), 6);
+    // The filter measures from it too: a radius around one campus that leaves out the other.
+    const near = Math.min(dto.distanceMi, uvm.distanceMi) + 0.01;
+    const nearer = dto.distanceMi < uvm.distanceMi ? "champlain" : "uvm";
+    const farther = nearer === "champlain" ? "uvm" : "champlain";
+    const hit = await browseListings(db, { ...parseListingQuery({ from: nearer }), maxDistance: near }, viewerId);
+    const miss = await browseListings(db, { ...parseListingQuery({ from: farther }), maxDistance: near }, viewerId);
+    expect(hit.listings.some((x) => x.id === secretId)).toBe(true);
+    expect(miss.listings.some((x) => x.id === secretId)).toBe(false);
   });
 
   it("leaves the signed-in board exactly as it was (positive control)", async () => {

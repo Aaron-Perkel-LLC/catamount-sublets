@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatMilesFromCampus, milesBetween, milesFromCampus, pinGroupKey } from "./distance";
+import { formatMiles } from "./distance-format";
+import { milesBetween, milesFrom, milesFromCampus, pinGroupKey } from "./distance";
 
 describe("milesBetween", () => {
   it("is zero for the same point and symmetric", () => {
@@ -20,8 +21,17 @@ describe("milesBetween", () => {
   });
 });
 
-it("formats one decimal", () => {
-  expect(formatMilesFromCampus(0.83)).toBe("0.8 mi from campus");
+it("formats one decimal and names the campus", () => {
+  expect(formatMiles(0.83)).toBe("0.8 mi from UVM");
+  expect(formatMiles(1.26, "champlain")).toBe("1.3 mi from Champlain");
+});
+
+it("measures from the picked campus", () => {
+  expect(milesFrom("uvm", 44.477435, -73.195323)).toBe(0);
+  // Waterman to Champlain's campus is a bit over half a mile.
+  const between = milesFrom("champlain", 44.477435, -73.195323);
+  expect(between).toBeGreaterThan(0.4);
+  expect(between).toBeLessThan(0.8);
 });
 
 it("groups pins at four decimals", () => {

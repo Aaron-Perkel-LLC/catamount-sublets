@@ -4,6 +4,8 @@ import { LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { CAMPUSES } from "@/config/site";
+import { CAMPUS_COOKIE, type CampusKey, campusPoint, isCampusKey } from "@/lib/campus";
 import { formatMoney } from "@/lib/format";
 import { filterSearchParams, type ListingQuery, withQuery } from "@/lib/listing-filters";
 import { AMENITY_FILTERS, AMENITY_FILTER_VALUES, MIN_ROOMS_FILTERS, OPEN_TO_FILTERS, OPEN_TO_VALUES, type AmenityFilter } from "@/lib/options";
@@ -17,7 +19,10 @@ export interface SemesterOption {
 
 interface Props {
   mode: "browse" | "map";
+  /** The URL's filters as given: `campus` only when the URL names one. */
   query: ListingQuery;
+  /** The campus distances are measured from: the URL's, else the viewer's (src/server/campus.ts). */
+  campus: CampusKey;
   bounds: FilterBounds;
   semesters: SemesterOption[];
   emptySemesters: SemesterOption[];
@@ -39,7 +44,7 @@ const PHONE = "(max-width: 767px)";
  * slider leaves its parameter out, so it is not a filter. On a desktop it is
  * an inline panel; on a phone a bottom sheet behind a sticky bar.
  */
-export function FilterBar({ mode, query, bounds, semesters, emptySemesters, count, resultCount, signedOut = false, phoneTools }: Props) {
+export function FilterBar({ mode, query, campus, bounds, semesters, emptySemesters, count, resultCount, signedOut = false, phoneTools }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
@@ -81,6 +86,12 @@ export function FilterBar({ mode, query, bounds, semesters, emptySemesters, coun
   const setPrice = (low: number, high: number) => {
     const any = low <= bounds.minPrice && high >= bounds.maxPrice;
     setLocal({ ...local, minPrice: any ? undefined : low, maxPrice: any ? undefined : high });
+  };
+  const shownCampus = local.campus ?? campus;
+  const setCampus = (key: string) => {
+    if (!isCampusKey(key)) return;
+    rememberCampus(key);
+    apply({ ...local, campus: key }, true);
   };
   const setDistance = (v: number) => setLocal({ ...local, maxDistance: v >= bounds.maxDistance ? undefined : v });
   const commit = () => apply(local);
@@ -201,7 +212,24 @@ export function FilterBar({ mode, query, bounds, semesters, emptySemesters, coun
             onCommit={commit}
           />
           <SingleRange
-            label="Distance from campus"
+            label={`Distance from ${campusPoint(shownCampus).name}`}
+            heading={
+              <span className="flex items-baseline gap-1.5">
+                <span className="font-bold">Distance from</span>
+                <select
+                  className="rounded-md border border-line bg-paper px-1.5 py-0.5 text-sm font-bold text-ink hover:border-lake"
+                  aria-label="Measure distance from"
+                  value={shownCampus}
+                  onChange={(e) => setCampus(e.target.value)}
+                >
+                  {CAMPUSES.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            }
             min={0.25}
             max={bounds.maxDistance}
             step={0.25}
@@ -320,6 +348,12 @@ export function FilterBar({ mode, query, bounds, semesters, emptySemesters, coun
       {/* No List/Map switch on a desktop: the bar's Browse and Map links carry the filters the same way. */}
     </div>
   );
+}
+
+/** The viewer's last pick, for the server to start from next time (a year; any account or none). */
+function rememberCampus(key: CampusKey) {
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${CAMPUS_COOKIE}=${key}; path=/; max-age=31536000; samesite=lax${secure}`;
 }
 
 function currentParams(query: ListingQuery, mode: "browse" | "map"): URLSearchParams {
