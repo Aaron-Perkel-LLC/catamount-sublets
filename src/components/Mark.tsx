@@ -5,8 +5,13 @@
  * The gap between cat and roof is empty, so it sits on any background. The
  * favicon (src/app/icon.svg) is the bolder version on a lake tile;
  * brand/mark-small.svg is the bolder drawing for 16–24 px.
+ *
+ * `lights` hangs a small swag of coloured lights across the front wall, under
+ * the roofline and clear of the cat and the door: the holiday variant, which
+ * only the per-request frames ask for (src/lib/season.ts). The dots are drawn
+ * bold because a header logo is 32–36 px; the cat is never touched.
  */
-export function Mark({ className = "h-8 w-8" }: { className?: string }) {
+export function Mark({ className = "h-8 w-8", lights = false }: { className?: string; lights?: boolean }) {
   return (
     <svg viewBox="6 28.5 216 216" className={className} aria-hidden="true" focusable="false">
       <path
@@ -40,6 +45,15 @@ export function Mark({ className = "h-8 w-8" }: { className?: string }) {
         strokeLinejoin="round"
       />
       <path d="M200.5 145a8.5 7 0 1 0 17 0a8.5 7 0 1 0 -17 0Z" fill="#BC4C25" />
+      {lights && (
+        <g>
+          <path d="M67 143Q128 171 189 143" fill="none" stroke="#0F2C41" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="84" cy="153" r="7.5" fill="#F0923A" />
+          <circle cx="113" cy="160" r="7.5" fill="#F7F3EC" />
+          <circle cx="143" cy="160" r="7.5" fill="#8FB8D8" />
+          <circle cx="172" cy="153" r="7.5" fill="#F0923A" />
+        </g>
+      )}
     </svg>
   );
 }

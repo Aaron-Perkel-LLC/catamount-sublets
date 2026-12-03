@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { HolidayLights } from "@/components/holiday/HolidayLights";
 import { Mark } from "@/components/Mark";
 import { MobileNav } from "@/components/MobileNav";
 import { NoticePopup } from "@/components/notices/NoticeDialog";
@@ -22,6 +23,7 @@ import { noticeFor } from "@/server/data/notices";
 import { log } from "@/server/log";
 import { getSetting } from "@/server/data/settings";
 import { easternGreeting } from "@/lib/dates";
+import { holidaySeason } from "@/lib/season";
 import { canPost as levelCanPost, seesFullListings, viewerLevelOf } from "@/lib/viewer";
 
 /**
@@ -31,33 +33,46 @@ import { canPost as levelCanPost, seesFullListings, viewerLevelOf } from "@/lib/
  */
 export async function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {
   const db = await getDb();
+  const level = viewerLevelOf(user);
+  const canPost = levelCanPost(level);
+  // Every signed-in page waits for these, so they go to the database together, not one after another.
+  // The notice needs to know whether the person has a listing, so it starts as soon as that answer is in.
+  const hasListing = db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(eq(listings.userId, user.id))
+    .limit(1)
+    .then((rows) => rows.length > 0);
+  const [names, listed, announcement, notice] = await Promise.all([
+    getNames(db, user.id),
+    hasListing,
+    getSetting(db, "announcement"),
+    // Only a notice whose audience takes this person in is ever sent (rendered here, on the server).
+    hasListing
+      .then((has) => noticeFor(db, { kind: "signed-in", userId: user.id, hasListing: has, community: !seesFullListings(level) }))
+      .catch((e: unknown) => {
+        log.error("notice.lookup_failed", e); // best effort: a broken popup never takes the page down
+        return null;
+      }),
+  ]);
   // Everyone has a first and last name on file before they do anything else (8 Oct 2026).
-  const names = await getNames(db, user.id);
   if (!names.complete) {
     const here = (await headers()).get("x-pathname") ?? "/browse";
     redirect(`/welcome?next=${encodeURIComponent(here)}`);
   }
-  const [mine] = await db.select({ id: listings.id }).from(listings).where(eq(listings.userId, user.id)).limit(1);
-  const announcement = await getSetting(db, "announcement");
   // On the server, in Eastern time (src/lib/dates.ts): nothing for the browser to compute differently.
   const greeting = easternGreeting(new Date(), names.first);
-  // Only a notice whose audience takes this person in is ever sent (rendered here, on the server).
-  const level = viewerLevelOf(user);
-  const canPost = levelCanPost(level);
-  const notice = await noticeFor(db, { kind: "signed-in", userId: user.id, hasListing: Boolean(mine), community: !seesFullListings(level) }).catch((e: unknown) => {
-    log.error("notice.lookup_failed", e); // best effort: a broken popup never takes the page down
-    return null;
-  });
+  const holiday = holidaySeason();
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="relative border-b border-line bg-paper">
         <nav className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 md:gap-6" aria-label="Main">
           <Link href="/browse" className="inline-flex shrink-0 items-center gap-2 text-lg font-bold text-lake">
-            <Mark className="h-8 w-8 md:h-9 md:w-9" /> {SITE.name}
+            <Mark className="h-8 w-8 md:h-9 md:w-9" lights={holiday} /> {SITE.name}
           </Link>
           <Suspense>
-            <NavLinks isAdmin={user.role === "admin"} hasListing={Boolean(mine)} canPost={canPost} />
+            <NavLinks isAdmin={user.role === "admin"} hasListing={listed} canPost={canPost} />
           </Suspense>
           {/* Desktop: the greeting (plain text, from 1024 px where it fits), Account, Sign out. Phone: the menu (MobileNav), which has Account and Sign out. */}
           <div className="ml-auto hidden min-w-0 items-center gap-3 self-stretch text-sm md:flex">
@@ -74,10 +89,11 @@ export async function AppShell({ user, children }: { user: SessionUser; children
             </form>
           </div>
           <Suspense>
-            <MobileNav isAdmin={user.role === "admin"} hasListing={Boolean(mine)} canPost={canPost} signOut={signOutAction} />
+            <MobileNav isAdmin={user.role === "admin"} hasListing={listed} canPost={canPost} signOut={signOutAction} />
           </Suspense>
         </nav>
       </header>
+      {holiday && <HolidayLights />}
       {/* Students' frame only: signed-out visitors (PublicShell) don't get it, and a community account sees what they see. */}
       {seesFullListings(level) && <AnnouncementBanner announcement={announcement} />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">

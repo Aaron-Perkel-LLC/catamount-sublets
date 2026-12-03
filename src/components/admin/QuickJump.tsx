@@ -99,7 +99,7 @@ export function QuickJump({ href, openPost }: { href: (p: string) => string; ope
     dialog.current?.close();
     if (hit.kind === "section") goAdmin(router, href(hit.href));
     else if (hit.kind === "listing") void openPost(hit.id);
-    else goAdmin(router, href(`/admin/people#people:${hit.id}`));
+    else goAdmin(router, href(`/admin/people/${hit.id}`));
   };
 
   return (

@@ -21,9 +21,8 @@ export type EmailSender = (typeof EMAIL_SENDERS)[number];
 export const LEFT_OUT_REASONS = { stop_email: "Stop email", banned: "Banned" } as const;
 export type LeftOutReason = keyof typeof LEFT_OUT_REASONS;
 
-/** In a body: the person's first name, and (accounts only) their own signed link to the survey. */
+/** In a body: the person's first name. */
 export const NAME_PLACEHOLDER = "{name}";
-export const SURVEY_PLACEHOLDER = "{survey}";
 
 const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 export const isEmailAddress = (v: string) => EMAIL.test(v);
@@ -50,13 +49,13 @@ export const emailAudience = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("board"), tier: groupTier }),
   z.object({ kind: z.literal("semester"), code: z.string().trim().min(1).max(40), tier: groupTier }),
   z.object({ kind: z.literal("everyone"), tier: groupTier }),
-  z.object({ kind: z.literal("survey"), tier: groupTier }),
+  z.object({ kind: z.literal("no_listing"), tier: groupTier }),
   z.object({ kind: z.literal("people"), userIds: z.array(z.string().uuid()).max(EMAIL_LIMITS.people) }),
 ]);
 export type EmailAudience = z.infer<typeof emailAudience>;
 /** The groups that say which accounts (everything but one address and hand-picked people). */
 export type TieredAudience = Extract<EmailAudience, { tier: GroupTier }>;
-const TIERED_KINDS: readonly string[] = ["board", "semester", "everyone", "survey"];
+const TIERED_KINDS: readonly string[] = ["board", "semester", "everyone", "no_listing"];
 /** By kind, never by whether a `tier` is present: an email saved before phase 31 has none and must still be narrowed (to students). */
 export const isTiered = (a: EmailAudience): a is TieredAudience => TIERED_KINDS.includes(a.kind);
 /** The tier a stored audience asks for; an old row without one is students. */
@@ -110,10 +109,13 @@ function baseLabel(a: EmailAudience, semesterNames: ReadonlyMap<string, string>)
       return `${semesterNames.get(a.code) ?? a.code} posters`;
     case "everyone":
       return "All accounts";
-    case "survey":
-      return "Haven't answered the survey";
+    case "no_listing":
+      return "Accounts without a listing";
     case "people":
       return a.userIds.length === 1 ? "1 hand-picked person" : `${a.userIds.length} hand-picked people`;
+    default:
+      // A retired group, in an old draft's row: it comes to nobody (resolveAudience).
+      return "A group no longer offered";
   }
 }
 

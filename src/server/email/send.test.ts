@@ -39,7 +39,7 @@ describe("apiKeyFor", () => {
       expect(SITE.mailFromMessages).toContain(`@${SITE.mailDigestDomain}>`);
       expect(apiKeyFor("poster_message", "re_updates")).toEqual({ key: "re_updates", name: "RESEND_DIGEST_API_KEY" });
       expect(apiKeyFor("poster_message", undefined)).toEqual({ key: undefined, name: "RESEND_DIGEST_API_KEY" });
-      for (const kind of ["login_code", "admin_notice", "access_request", "welcome", "survey_invite", "email_direct", "outcome_ask"] as const)
+      for (const kind of ["login_code", "admin_notice", "access_request", "welcome", "email_direct", "outcome_ask"] as const)
         expect(apiKeyFor(kind, "re_updates"), kind).toEqual({ key: "re_root", name: "RESEND_API_KEY" });
     } finally {
       vi.unstubAllEnvs();

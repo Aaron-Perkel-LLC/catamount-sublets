@@ -3,7 +3,8 @@ import { signLink, verifyLink } from "./signed-link";
 /**
  * The weekly digest's unsubscribe link: `<user id>.<expiry>.<signature>`,
  * signed with SURVEY_SECRET under its own purpose (src/server/signed-link.ts),
- * so it never passes as a survey or "still available?" link, nor they as it.
+ * so it never passes as a group email's unsubscribe or a "still available?"
+ * link, nor they as it.
  * It names the account; all it can do is turn that account's digest off.
  *
  * Good for a year: an old digest's unsubscribe must keep working long after

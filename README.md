@@ -44,12 +44,12 @@ independent student project, not affiliated with the University of Vermont.
   actions start with `requireAdmin()`.
 - **Rate limits.** Postgres-backed, in `src/server/rate-limit.ts`: codes and
   verification attempts per address and per IP, listing creation per person,
-  access requests and survey answers. Better Auth's own per-IP counters stay
+  access requests and "still available?" answers. Better Auth's own per-IP counters stay
   as a backstop.
 - **Admin console** (`/admin`): people (with bans and account deletion),
   access requests, semesters and archiving, announcements with a read-only
-  maintenance switch, images and orphan files, an activity log with charts,
-  and survey results.
+  maintenance switch, images and orphan files, and an activity log with
+  charts.
 - **Legacy migration.** `scripts/migrate-legacy/` reads the old MySQL data (a
   phpMyAdmin dump or a live connection), maps NetIDs to email accounts, keeps
   listing and photo ids so old links resolve, recomputes legacy share tokens,
@@ -80,7 +80,7 @@ environment at boot and rejects an empty value. The variables:
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres connection strings, pooled for the app and direct for migrations. Unset: PGlite. |
 | `APP_SECRET` | Signs share tokens and analytics actor keys. |
 | `BETTER_AUTH_SECRET` | Better Auth's session secret. |
-| `SURVEY_SECRET` | Signs feedback-survey links and the "still available?" email's answer links. |
+| `SURVEY_SECRET` | Signs the links that work without a sign-in: the "still available?" answers and the digest's and group email's unsubscribes (the name is historical). |
 | `APP_URL` | The canonical origin, e.g. `http://localhost:3000`. |
 | `RESEND_API_KEY` | Resend API key for real mail. |
 | `RESEND_DIGEST_API_KEY` | Resend sending key scoped to the digest's subdomain; the weekly digest uses only this one. |
@@ -104,7 +104,7 @@ npm run email:dev      # preview the email templates on :3001
 ## Layout
 
 ```
-src/app          routes: landing, s/[slug], sign-in, survey; (app) browse, map, post, account, admin
+src/app          routes: landing, s/[slug], sign-in, outcome, unsubscribe; (app) browse, map, post, account, admin
 src/config       site.ts: names, addresses, allowed email domains, limits
 src/db           Drizzle schema, client, seed
 src/lib          domain code shared by server and client (semesters, share, …)

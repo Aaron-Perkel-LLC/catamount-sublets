@@ -3,7 +3,7 @@ import { signLink, verifyLink } from "./signed-link";
 /**
  * The unsubscribe link in a group email the admin sends: `<user id>.<expiry>.<signature>`,
  * signed with SURVEY_SECRET under its own purpose (src/server/signed-link.ts),
- * so it never passes as a digest, survey or "still available?" link, nor
+ * so it never passes as a digest or "still available?" link, nor
  * they as it. It names the account; all it can do is mark that account
  * Stop email, which only the admin can undo.
  *

@@ -202,7 +202,7 @@ describe("Email: write, check, send", () => {
     a.adminEmailSend.mockResolvedValue({ ok: true, data: { already: false, queued: 2, leftOut: 1 } });
     await open(groupCheck(), { ...initial, audience: { kind: "semester", code: "fall26" } });
     expect(host.textContent).toContain("2 will get it. 1 left out: 1 Stop email.");
-    expect(host.textContent).toContain("{survey} their own survey link");
+    expect(host.textContent).not.toContain("{survey}");
     expect(host.textContent).toContain("Jordan");
     await click(button("Review and send…"));
     const send = button("Send 2 emails", dialog())!;

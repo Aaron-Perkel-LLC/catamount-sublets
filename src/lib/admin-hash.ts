@@ -11,7 +11,6 @@ const SAME: Record<string, string> = {
   requests: "/admin/requests",
   mail: "/admin/email",
   digest: "/admin/digest",
-  survey: "/admin/survey",
   semesters: "/admin/semesters",
   announce: "/admin/announce",
   // #mail and #email were the one-off Mail section and the broadcast: both are Email now.

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import type { DbOrTx } from "@/db";
 import { accessRequests, listings, session, user } from "@/db/schema";
 import type { AccessRequestInput } from "@/lib/access-request";
@@ -48,6 +48,12 @@ export async function listPendingAccessRequests(db: DbOrTx): Promise<PendingAcce
 }
 
 /** Addresses outside the allowed domains that may sign in because the admin approved them. */
+/** How many requests are waiting: the admin frame's badge, on every admin page, so a count and not the rows. */
+export async function countPendingAccessRequests(db: DbOrTx): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(accessRequests).where(isNull(accessRequests.handledAt));
+  return row?.n ?? 0;
+}
+
 export async function approvedEmails(db: DbOrTx): Promise<string[]> {
   return (await getSetting(db, "approved_emails")).emails;
 }

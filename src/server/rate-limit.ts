@@ -34,8 +34,6 @@ export const RATE_LIMITS = {
   accessRequestPerIp: { scope: "access_request_ip", limit: 5, windowSeconds: 3600 },
   /** Access and school requests giving one reply address. */
   accessRequestPerEmail: { scope: "access_request_email", limit: 3, windowSeconds: 86_400 },
-  /** Survey answers from one address in an hour: a person re-saving a few times, not a script. */
-  surveyPerIp: { scope: "survey_ip", limit: 10, windowSeconds: 3600 },
   /** Answers through the "still available?" email's links, per IP: a person changing their mind, not a script. */
   outcomePerIp: { scope: "outcome_ip", limit: 20, windowSeconds: 3600 },
   /** Popup-notice counts from signed-out visitors, per IP alone (a fresh user agent makes a fresh actor key): a few per person, room for a shared network. */

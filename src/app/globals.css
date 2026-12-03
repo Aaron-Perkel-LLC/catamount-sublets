@@ -53,6 +53,24 @@
       background-color: transparent;
     }
   }
+
+  /*
+   * The holiday snow (src/components/holiday/HolidaySnow.tsx): a flake's
+   * column slides down from above the layer, drifting a little; each flake
+   * sets its own duration and a negative delay.
+   */
+  --animate-snow-fall: snow-fall 20s linear infinite;
+  @keyframes snow-fall {
+    from {
+      transform: translate3d(0, -100%, 0);
+    }
+    50% {
+      transform: translate3d(14px, -50%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
 }
 
 @layer base {

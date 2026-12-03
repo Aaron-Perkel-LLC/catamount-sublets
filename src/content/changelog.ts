@@ -19,6 +19,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "More room for listings on a phone",
+    body: "On a phone, the top of Browse took four rows before the first listing. Now Sort is the arrows button beside Filters (with a dot when you've changed the order), and Alerts sits on the same line as the number of sublets, so listings start two rows sooner.",
+  },
+  {
+    date: "2026-12-01",
+    title: "Pages answer your click right away",
+    body: "Moving between Browse, Map, your post and the other pages used to leave the old page on screen, with no sign anything was happening, until the new one had fully loaded. Now the new page's outline shows the moment you click and fills in as it arrives.",
+  },
+  {
+    date: "2026-12-01",
+    title: "Dressed for the holidays",
+    body: "String lights under the header, a little snow on the front page and a snowbank along the bottom, until December 25. The snow holds still if your device is set to reduce motion.",
+  },
+  {
     date: "2026-11-30",
     title: `${SCHOOLS[1].name} students, and everyone else`,
     body: `${SCHOOLS[1].name} students and staff can now sign in with their school email and post, just like at ${SCHOOLS[0].name}. Anyone else can sign in with any email to save searches and message posters through the site; they see what signed-out visitors see, never your address or contact. To stop their messages, turn them off on My post.`,

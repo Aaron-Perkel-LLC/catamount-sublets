@@ -45,10 +45,12 @@ export async function myListing(db: DbOrTx, userId: string): Promise<MyListing |
     .where(eq(listings.userId, userId))
     .limit(1);
   if (!found) return null;
+  // Together, not one after the other (on a transaction they still queue on its one connection).
+  const [photos, semesters] = await Promise.all([listPhotos(db, found.row.id), listingSemesterRows(db, found.row.id)]);
   return {
     row: found.row,
-    photos: await listPhotos(db, found.row.id),
-    semesters: await listingSemesterRows(db, found.row.id),
+    photos,
+    semesters,
     ownerEmail: found.email,
     ownerName: shownName(found.row, found.poster, found.email),
   };
@@ -62,10 +64,12 @@ export async function listingById(db: DbOrTx, id: number): Promise<MyListing | n
     .where(eq(listings.id, id))
     .limit(1);
   if (!found) return null;
+  // Together, not one after the other (on a transaction they still queue on its one connection).
+  const [photos, semesters] = await Promise.all([listPhotos(db, id), listingSemesterRows(db, id)]);
   return {
     row: found.row,
-    photos: await listPhotos(db, id),
-    semesters: await listingSemesterRows(db, id),
+    photos,
+    semesters,
     ownerEmail: found.email,
     ownerName: shownName(found.row, found.poster, found.email),
   };

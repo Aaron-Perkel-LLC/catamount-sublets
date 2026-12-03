@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { LinkPending } from "./LinkPending";
 import { useNavItems } from "./NavLinks";
 
 /**
@@ -93,12 +94,13 @@ export function MobileNav({ isAdmin, hasListing, canPost = true, signOut }: { is
               <Link
                 href={i.href}
                 aria-current={i.current ? "page" : undefined}
-                className={`flex items-center justify-between rounded-lg border-l-4 px-3 py-3 text-base font-bold ${
+                className={`relative flex items-center justify-between rounded-lg border-l-4 px-3 py-3 text-base font-bold ${
                   i.current ? "border-maple bg-notice-tint text-lake" : "border-transparent text-ink-2"
                 }`}
               >
                 {i.label}
                 {i.current && <span className="text-xs font-normal text-ink-3">You&apos;re here</span>}
+                <LinkPending className="top-1/2 right-3 size-2 -translate-y-1/2 rounded-full text-maple" />
               </Link>
             </li>
           ))}

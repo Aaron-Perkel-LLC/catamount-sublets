@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIGEST_UNSUBSCRIBE_DAYS, signDigestUnsubscribe, verifyDigestUnsubscribe } from "./digest-token";
 import { signOutcomeToken } from "./outcome-token";
-import { signSurveyToken } from "./survey-token";
+import { signAnnounceUnsubscribe, verifyAnnounceUnsubscribe } from "./email-token";
 
 const ID = "3f1e2d4c-5b6a-4789-8abc-def012345678";
 
@@ -26,11 +26,10 @@ describe("digest unsubscribe token", () => {
     expect(verifyDigestUnsubscribe(`${ID}.${expiry}.${"0".repeat(32)}`)).toBeNull();
   });
 
-  it("refuses other kinds of signed link, and they refuse it", async () => {
-    expect(verifyDigestUnsubscribe(signSurveyToken(ID))).toBeNull();
+  it("refuses other kinds of signed link, and they refuse it", () => {
+    expect(verifyDigestUnsubscribe(signAnnounceUnsubscribe(ID))).toBeNull();
     expect(verifyDigestUnsubscribe(signOutcomeToken(187))).toBeNull();
-    const { verifySurveyToken } = await import("./survey-token");
-    expect(verifySurveyToken(signDigestUnsubscribe(ID))).toBeNull();
+    expect(verifyAnnounceUnsubscribe(signDigestUnsubscribe(ID))).toBeNull();
   });
 
   it("refuses junk", () => {

@@ -11,6 +11,7 @@ import {
   createAccessRequest,
   dismissAccessRequest,
   isEmailApproved,
+  countPendingAccessRequests,
   listPendingAccessRequests,
   revokeApprovedEmail,
 } from "./access-requests";
@@ -41,8 +42,10 @@ describe("access request approvals", () => {
   it("approve closes the request and lets its address in, once", async () => {
     const id = await request("sam@example.org");
     expect(await listPendingAccessRequests(db)).toHaveLength(1);
+    expect(await countPendingAccessRequests(db)).toBe(1);
     expect(await approveAccessRequest(db, id, adminId)).toBe("sam@example.org");
     expect(await listPendingAccessRequests(db)).toHaveLength(0);
+    expect(await countPendingAccessRequests(db)).toBe(0);
     expect(await isEmailApproved(db, "Sam@Example.org")).toBe(true);
     expect(await approveAccessRequest(db, id, adminId)).toBeNull();
     expect(await approvedEmails(db)).toEqual(["sam@example.org"]);

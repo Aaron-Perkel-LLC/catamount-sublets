@@ -12,7 +12,7 @@ describe("robots and sitemap", () => {
   });
 
   it("leaves noindex pages crawlable so the noindex is seen", () => {
-    for (const path of ["/s/", "/share-card/", "/request", "/survey"]) expect(disallow.some((d) => d && path.startsWith(d))).toBe(false);
+    for (const path of ["/s/", "/share-card/", "/request"]) expect(disallow.some((d) => d && path.startsWith(d))).toBe(false);
   });
 
   it("lets the signed-out board, map and listings be crawled", () => {

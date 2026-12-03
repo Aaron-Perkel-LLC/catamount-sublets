@@ -115,7 +115,7 @@ export function ListingsTable({ rows, initialAttention = false }: { rows: Listin
               <>
                 <span aria-hidden>·</span>
                 {r.ownerId ? (
-                  <Link href={href(`/admin/people#people:${r.ownerId}`)} className={`truncate underline-offset-2 hover:text-lake hover:underline ${r.ownerName ? "" : "text-ink-3/70"}`}>
+                  <Link href={href(`/admin/people/${r.ownerId}`)} className={`truncate underline-offset-2 hover:text-lake hover:underline ${r.ownerName ? "" : "text-ink-3/70"}`}>
                     {r.ownerName ?? "No name"}
                   </Link>
                 ) : (

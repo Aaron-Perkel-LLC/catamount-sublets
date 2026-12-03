@@ -48,7 +48,8 @@ export interface AdminPost {
   firstSemester: string | null;
 }
 
-export async function adminPosts(db: DbOrTx): Promise<AdminPost[]> {
+/** Every listing, or with `ownerId` only that person's (one at most). */
+export async function adminPosts(db: DbOrTx, only: { ownerId?: string } = {}): Promise<AdminPost[]> {
   const rows = await db
     .select({
       id: listings.id,
@@ -74,6 +75,7 @@ export async function adminPosts(db: DbOrTx): Promise<AdminPost[]> {
     })
     .from(listings)
     .innerJoin(user, eq(user.id, listings.userId))
+    .where(only.ownerId ? eq(listings.userId, only.ownerId) : undefined)
     .orderBy(desc(listings.id));
   const sems = await listingSemestersByListing(db, rows.map((p) => p.id));
   return rows.map(({ poster, displayName, address, price, priceBasis, bedrooms, roommates, ...p }) => {
