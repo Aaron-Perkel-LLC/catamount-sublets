@@ -87,7 +87,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
           </p>
         )}
         {/* Side by side, the board is as tall as the doors beside it (the row stretches both columns), so no corner of the page is empty. */}
-        <section className="grid gap-8 pt-4 md:grid-cols-[1.1fr_1fr] md:gap-10 md:pt-6">
+        <section className="grid gap-8 pt-4 md:grid-cols-2 md:gap-10 md:pt-6">
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3">
               <h1 className="text-4xl leading-tight font-bold text-ink sm:text-5xl">Sublets near campus, in one place.</h1>
