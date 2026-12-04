@@ -67,6 +67,18 @@ export function isProductionEnv(): boolean {
   return isProduction;
 }
 
+/**
+ * A Vercel deployment that is not Production: a preview (or `vercel dev`).
+ * A preview runs on its own copy of the production database (docs/previews.md),
+ * so it holds real people's addresses and real photo URLs, and must never act
+ * on either: no mail to anyone but the admin, no crons, no provider webhook,
+ * no deleting a production file. Every such guard asks this one question.
+ * Read at call time, not import time, so tests can stub it.
+ */
+export function isPreviewDeployment(): boolean {
+  return Boolean(process.env.VERCEL) && process.env.VERCEL_ENV !== "production";
+}
+
 /** The origin to build absolute URLs on: APP_URL, else Vercel's, else localhost. */
 export function appUrl(): string {
   const env = getEnv();
