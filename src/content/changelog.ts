@@ -21,7 +21,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-04",
     title: "Browse and the map are one page",
-    body: "On a computer, Browse now has the same List and Map switch as on a phone, beside the count of sublets. Your filters stay as they are when you switch, and old links to the map still work.",
+    body: "On a computer, Browse now has the same List and Map switch as on a phone, beside the count of sublets. Your filters stay as they are when you switch, and old links to the map still work. With a distance set, the map draws a dashed ring around campus showing how far it reaches.",
     link: { href: "/browse?view=map", label: "Open the map" },
   },
   {

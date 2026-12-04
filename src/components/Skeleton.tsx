@@ -51,28 +51,44 @@ function CardBones() {
   );
 }
 
+/**
+ * The board alone, under the filters: six cards for the list, or for the map
+ * the same box MapViewLoader holds while MapLibre loads, so the map lands
+ * where the block was. Also what Browse shows while its List/Map switch is
+ * in flight (BoardBody), when the filters above stay up.
+ */
+export function BoardBones({ view }: { view: "list" | "map" }) {
+  return (
+    <>
+      <Status />
+      {view === "map" ? (
+        <Bone className="h-[70dvh] min-h-[420px] rounded-xl" />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <CardBones key={i} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function BrowseSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <Status />
       <FilterBarBones />
       <Bone className="h-5 w-48" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <CardBones key={i} />
-        ))}
-      </div>
+      <BoardBones view="list" />
     </div>
   );
 }
 
-/** The same box MapViewLoader holds while MapLibre loads, so the map lands where the block was. */
 export function MapSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <Status />
       <FilterBarBones />
-      <Bone className="h-[70dvh] min-h-[420px] rounded-xl" />
+      <BoardBones view="map" />
     </div>
   );
 }

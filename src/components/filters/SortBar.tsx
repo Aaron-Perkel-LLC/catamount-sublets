@@ -3,8 +3,8 @@
 import { ArrowDownUp } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useTransition } from "react";
-import type { BoardView } from "@/lib/listing-filters";
 import { LISTING_SORTS, LISTING_SORT_VALUES, type ListingSort } from "@/lib/options";
+import { useBoardView } from "./board-view";
 import { ViewSwitch } from "./ViewSwitch";
 
 /** Changing the sort: a replace of the query, in a transition so the board stays up while it re-renders. */
@@ -57,10 +57,11 @@ export function SortIconSelect({ sort }: { sort: ListingSort }) {
  * instead of four; on the phone's map the line is left out (the count is
  * still the page's heading for a screen reader) so the map starts higher.
  */
-export function SortBar({ count, semesterName, filtered, sort, view, children }: { count: number; semesterName?: string; filtered: boolean; sort: ListingSort; view: BoardView; children?: ReactNode }) {
+export function SortBar({ count, semesterName, filtered, sort, children }: { count: number; semesterName?: string; filtered: boolean; sort: ListingSort; children?: ReactNode }) {
   const change = useSortChange();
   const heading = `${count} ${semesterName ? `${semesterName} ` : ""}sublet${count === 1 ? "" : "s"}${filtered ? ` match${count === 1 ? "es" : ""} these filters` : ""}`;
-  const map = view === "map";
+  // The view the switch is showing, so the sort leaves and returns with the press, not with the server.
+  const map = useBoardView().view === "map";
   return (
     <div className={`flex items-center justify-between gap-3 ${map ? "max-md:contents" : ""}`}>
       <h1 className={`min-w-0 text-lg font-bold md:text-xl ${map ? "max-md:sr-only" : ""}`}>{heading}</h1>
@@ -74,7 +75,7 @@ export function SortBar({ count, semesterName, filtered, sort, view, children }:
             </select>
           </label>
         )}
-        <ViewSwitch view={view} className="hidden md:flex" />
+        <ViewSwitch className="hidden md:flex" />
       </div>
     </div>
   );
