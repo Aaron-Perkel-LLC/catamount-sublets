@@ -38,9 +38,9 @@ const WHO = [
 /** The site's history, oldest first. Dates are in LEGACY (src/config/site.ts). */
 const HISTORY: readonly { when: string; date?: string; title: string; body: string }[] = [
   {
-    when: "Before",
+    when: LEGACY.started.replace(/^./, (c) => c.toUpperCase()),
     title: LEGACY.name,
-    body: `The site began as ${LEGACY.name}, hosted on the university's own web servers. You signed in with your ${SCHOOLS[0].name} login, so only ${SCHOOLS[0].name} students could see a listing or post one.`,
+    body: `The site began in ${LEGACY.started} as ${LEGACY.name}, hosted on the university's own web servers. You signed in with your ${SCHOOLS[0].name} login, so only ${SCHOOLS[0].name} students could see a listing or post one.`,
   },
   {
     when: longDate(LEGACY.movedOn),
