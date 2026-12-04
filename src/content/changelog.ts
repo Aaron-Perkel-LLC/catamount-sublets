@@ -19,6 +19,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-04",
+    title: "A simpler front page",
+    body: "The front page now has one box for finding a place, with a quick search by semester, rent and campus, and one for posting yours. It says who can do what in a sentence each.",
+  },
+  {
     date: "2026-12-03",
     title: "Distance from your campus",
     body: `Distances on Browse and Map can now be measured from ${CAMPUSES.map((c) => c.name).join(" or ")}: pick one beside the distance slider. It starts on your own school, remembers your choice, and saved searches and alerts keep the campus they were saved with.`,
