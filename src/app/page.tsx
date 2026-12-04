@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ACCESS, CAMPUSES, PUBLIC_AREA, SITE } from "@/config/site";
+import { ACCESS, PUBLIC_AREA, SITE } from "@/config/site";
 import { getDb } from "@/db";
-import { landingBoard, type LandingBoard } from "@/server/data/landing";
+import { landingBoard, landingSearchCounts, type LandingBoard } from "@/server/data/landing";
 import { holidaySeason } from "@/lib/season";
 import { log } from "@/server/log";
 import { viewerCampus } from "@/server/campus";
-import { getViewer } from "@/server/viewer";
-import { CAMPUS_PARAM, type CampusKey } from "@/lib/campus";
-import { formatMoney } from "@/lib/format";
+import { getViewer, viewerAudience } from "@/server/viewer";
 import { HolidayLights } from "@/components/holiday/HolidayLights";
 import { HolidaySnow } from "@/components/holiday/HolidaySnow";
+import { SearchForm } from "@/components/landing/SearchForm";
 import { Mark } from "@/components/Mark";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -47,15 +46,20 @@ const WEBSITE_JSON_LD = JSON.stringify({
  */
 export default async function LandingPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const { deleted } = await searchParams;
+  const viewer = await getViewer();
   let board: LandingBoard = { thumbs: [], count: 0, semesters: "", semesterChoices: [] };
+  // What each search choice would find on Browse for this viewer; null (no counts, the button stays on) if the board can't be read.
+  let counts: Record<string, number> | null = null;
   try {
-    board = await landingBoard(await getDb());
+    const db = await getDb();
+    board = await landingBoard(db);
+    counts = await landingSearchCounts(db, viewerAudience(viewer), board.semesterChoices.map((s) => s.code));
   } catch (error) {
     log.error("landing.board_failed", error);
   }
 
   // The search starts on the campus Browse would measure from for this visitor.
-  const campus = await viewerCampus(await getViewer(), undefined);
+  const campus = await viewerCampus(viewer, undefined);
 
   // Rendered per request (it reads searchParams), so this is today, Eastern.
   const holiday = holidaySeason();
@@ -93,7 +97,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             <div className="flex flex-col gap-3 rounded-2xl border-2 border-lake bg-paper p-5">
               <h2 className="text-xl font-bold">Looking for a place</h2>
               <p className="text-ink-2">Open to everyone. Message posters by signing in with any email.</p>
-              <SearchForm semesters={board.semesterChoices} campus={campus} />
+              <SearchForm semesters={board.semesterChoices} campus={campus} counts={counts} />
             </div>
 
             <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-5">
@@ -123,60 +127,6 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 
       <SiteFooter />
     </div>
-  );
-}
-
-/** Per-room price caps offered on the front page; Browse's slider does the fine tuning. */
-const MAX_RENT_CHOICES = [700, 900, 1100, 1300] as const;
-
-/**
- * A plain GET form onto Browse, so it works before any script loads and lands
- * on Browse's own query string (src/lib/listing-filters.ts). A price filter is
- * a range there, so a cap goes with min_price=0; Browse drops both when the
- * cap is left on Any.
- */
-function SearchForm({ semesters, campus }: { semesters: { code: string; name: string }[]; campus: CampusKey }) {
-  return (
-    <form action="/browse" method="get" className="flex flex-col gap-2.5">
-      <label className="flex flex-col gap-1 text-sm font-bold text-ink-2">
-        Semester
-        <select name="semester" defaultValue="" className="field font-normal">
-          <option value="">Any semester</option>
-          {semesters.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="grid grid-cols-2 gap-2.5">
-        <label className="flex flex-col gap-1 text-sm font-bold text-ink-2">
-          Rent per room
-          <select name="max_price" defaultValue="" className="field font-normal">
-            <option value="">Any</option>
-            {MAX_RENT_CHOICES.map((n) => (
-              <option key={n} value={n}>
-                Up to {formatMoney(n)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-bold text-ink-2">
-          Distance from
-          <select name={CAMPUS_PARAM} defaultValue={campus} className="field font-normal">
-            {CAMPUSES.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <input type="hidden" name="min_price" value="0" />
-      <button type="submit" className="btn-primary mt-1 py-3">
-        Browse sublets
-      </button>
-    </form>
   );
 }
 

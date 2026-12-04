@@ -21,7 +21,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-04",
     title: "A simpler front page",
-    body: "The front page now has one box for finding a place, with a quick search by semester, rent and campus, and one for posting yours. It says who can do what in a sentence each.",
+    body: "The front page now has one box for finding a place, with a quick search by semester, rent and campus, and one for posting yours. The search button counts the sublets that match as you choose.",
   },
   {
     date: "2026-12-03",
