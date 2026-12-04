@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AllSignedInOnly, SignedInOnlyNote } from "@/components/listings/SignedInOnlyNote";
 import { ACCESS, DIGEST, SITE } from "@/config/site";
 import { getDb } from "@/db";
+import { BoardBody, BoardViewProvider } from "@/components/filters/board-view";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { SaveSearchButton } from "@/components/filters/SaveSearchButton";
 import { SortBar, SortIconSelect } from "@/components/filters/SortBar";
@@ -92,6 +93,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     <CampusProvider campus={campus}>
     <SavedProvider ids={hearts}>
     <ListingViewProvider viewer={self}>
+      <BoardViewProvider view={view} maxDistance={query.maxDistance}>
       <div className="flex flex-col gap-4">
         <FilterBar
           view={view}
@@ -104,9 +106,10 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           resultCount={result.listings.length}
           phoneTools={view === "list" ? <SortIconSelect sort={query.sort} /> : undefined}
         />
-        <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort} view={view}>
+        <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort}>
           <SaveSearch query={measured} semesterName={semesterName} saved={saved} digestOn={digest.enabled} />
         </SortBar>
+        <BoardBody>
         {view === "map" ? (
           <MapViewLoader listings={result.listings} />
         ) : (
@@ -119,7 +122,9 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
             saveOpened={saveOpened || undefined}
           />
         )}
+        </BoardBody>
       </div>
+      </BoardViewProvider>
     </ListingViewProvider>
     </SavedProvider>
     </CampusProvider>
@@ -192,6 +197,7 @@ async function PublicBrowse({ query, view, campus, viewer, saveOpened }: { query
     <CampusProvider campus={campus}>
     <SavedProvider ids={extras?.hearts ?? null}>
     <ListingViewProvider viewer={null} relay={extras?.relay ?? null}>
+      <BoardViewProvider view={view} maxDistance={query.maxDistance}>
       <div className="flex flex-col gap-4">
         <FilterBar
           view={view}
@@ -205,10 +211,11 @@ async function PublicBrowse({ query, view, campus, viewer, saveOpened }: { query
           phoneTools={view === "list" ? <SortIconSelect sort={query.sort} /> : undefined}
           signedOut
         />
-        <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort} view={view}>
+        <SortBar count={result.listings.length} semesterName={semesterName} filtered={result.filterCount > 0} sort={query.sort}>
           {extras && <SaveSearch query={measured} semesterName={semesterName} saved={extras.saved} digestOn={extras.digest.enabled} />}
         </SortBar>
         {!allHidden && <SignedInOnlyNote count={hidden} next={next} community={community} />}
+        <BoardBody>
         {view === "map" ? (
           <>
             {allHidden && <AllSignedInOnly count={hidden} next={next} community={community} />}
@@ -228,7 +235,9 @@ async function PublicBrowse({ query, view, campus, viewer, saveOpened }: { query
             emptyState={allHidden ? <AllSignedInOnly count={hidden} next={next} community={community} /> : undefined}
           />
         )}
+        </BoardBody>
       </div>
+      </BoardViewProvider>
     </ListingViewProvider>
     </SavedProvider>
     </CampusProvider>

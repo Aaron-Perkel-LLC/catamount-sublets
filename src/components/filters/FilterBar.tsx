@@ -11,6 +11,7 @@ import { BOARD_PATH, type BoardView, boardSearchParams, type ListingQuery, MAP_P
 import { AMENITY_FILTERS, AMENITY_FILTER_VALUES, MIN_ROOMS_FILTERS, OPEN_TO_FILTERS, OPEN_TO_VALUES, type AmenityFilter } from "@/lib/options";
 import type { FilterBounds } from "@/server/data/listings";
 import { DualRange, SingleRange } from "./RangeSlider";
+import { useBoardView } from "./board-view";
 import { ViewSwitch } from "./ViewSwitch";
 
 export interface SemesterOption {
@@ -83,6 +84,9 @@ export function FilterBar({ view, query, campus, bounds, semesters, emptySemeste
   // Price and distance edits are applied on release; everything else at once.
   const [priceLow, priceHigh] = [local.minPrice ?? bounds.minPrice, local.maxPrice ?? bounds.maxPrice];
   const distance = local.maxDistance ?? bounds.maxDistance;
+  // The map's range ring follows the slider as it moves, and whatever the URL brings.
+  const { setRingMiles } = useBoardView();
+  useEffect(() => setRingMiles(local.maxDistance), [local.maxDistance, setRingMiles]);
 
   const setPrice = (low: number, high: number) => {
     const any = low <= bounds.minPrice && high >= bounds.maxPrice;
@@ -153,7 +157,7 @@ export function FilterBar({ view, query, campus, bounds, semesters, emptySemeste
           </button>
           {phoneTools}
         </div>
-        <ViewSwitch view={view} />
+        <ViewSwitch />
       </div>
 
       {open && <div className="fixed inset-0 z-30 bg-ink/50 md:hidden" onClick={() => setOpen(false)} aria-hidden />}

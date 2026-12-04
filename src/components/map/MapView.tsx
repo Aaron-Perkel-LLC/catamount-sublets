@@ -14,6 +14,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { campusPoint } from "@/lib/campus";
+import { useBoardView } from "../filters/board-view";
 import { useCampus } from "../listings/campus-context";
 import { pinGroupKey } from "@/lib/distance";
 import { formatMoney } from "@/lib/format";
@@ -34,7 +35,9 @@ pointMapLibreAtServedWorker();
  * 10 m share one pin showing the lowest rent and a count, and its popup
  * stacks them, cheapest first. Signed out, each listing is its approximate
  * area instead: a circle with the price tag in its middle, pointing at
- * nothing (PublicListing has no true point to point at).
+ * nothing (PublicListing has no true point to point at). With a distance
+ * filter on, a dashed ring around the campus shows how far it reaches; it
+ * follows the slider while it is dragged (BoardViewProvider).
  */
 export default function MapView({ listings }: { listings: BoardListing[] }) {
   const container = useRef<HTMLDivElement>(null);
@@ -51,6 +54,14 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
   const campusRef = useRef(campus);
   const campusPin = useRef<Marker | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const { ringMiles } = useBoardView();
+  const ringRef = useRef(ringMiles);
+  useEffect(() => {
+    ringRef.current = ringMiles;
+    // Not gated on isStyleLoaded(): that is false while the ring's own last update is still loading, which would drop every second step of a drag. Before the style exists drawRing's catch takes it, and "load" draws it.
+    const map = mapRef.current;
+    if (map) drawRing(map, campus, ringMiles);
+  }, [ringMiles, campus, mapReady]);
   // A new pick moves the campus pin. Declared before the listings effect, so that effect's refit includes the new pin.
   useEffect(() => {
     campusRef.current = campus;
@@ -80,7 +91,7 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
     const build = (style: StyleSpecification, vector: boolean) => {
       if (cancelled) return;
       // Open straight on the listings, so the first tiles fetched are the ones kept.
-      const initial = boundsOf(listingsRef.current, campusRef.current);
+      const initial = boundsOf(listingsRef.current, campusRef.current, ringRef.current);
       try {
         map = new MlMap({
           container: el,
@@ -101,8 +112,12 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
       foldAttribution(map);
       // The circles are a map layer, so a style swap (the raster fallback) drops them: draw them again.
       const built = map;
-      built.on("style.load", () => drawAreas(built, listingsRef.current));
-      built.on("load", () => drawAreas(built, listingsRef.current));
+      const draw = () => {
+        drawRing(built, campusRef.current, ringRef.current);
+        drawAreas(built, listingsRef.current);
+      };
+      built.on("style.load", draw);
+      built.on("load", draw);
       const campusEl = document.createElement("div");
       campusEl.className = "campus-pin";
       campusEl.title = campusRef.current.name;
@@ -135,7 +150,8 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
     for (const m of markers.current) m.remove();
     markers.current = [];
 
-    if (map.isStyleLoaded()) drawAreas(map, listings);
+    // Not gated on isStyleLoaded(), for the reason the ring isn't: a ring or area update still loading would leave the old circles up.
+    drawAreas(map, listings);
     const groups = new Map<string, BoardListing[]>();
     for (const l of listings) {
       const p = pointOf(l);
@@ -144,6 +160,8 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
     }
     const bounds = new LngLatBounds();
     bounds.extend([campusRef.current.lon, campusRef.current.lat]);
+    // The whole ring in view, so the edge of the search is on the map.
+    for (const p of ringPoints(campusRef.current, ringRef.current)) bounds.extend(p);
 
     for (const group of groups.values()) {
       // Cheapest per room first, as the price sort and filter compare them.
@@ -237,11 +255,12 @@ export default function MapView({ listings }: { listings: BoardListing[] }) {
 // Room for a price tag on every side, and on the right for the zoom buttons, so no pin opens hidden under them.
 const FIT = { padding: { top: 70, left: 60, right: 90, bottom: 50 }, maxZoom: 16 };
 
-/** Campus plus every listing, or null when there are none. */
-function boundsOf(listings: BoardListing[], campus: { lat: number; lon: number }): LngLatBounds | null {
+/** Campus, the distance ring if there is one, and every listing; or null when there are no listings. */
+function boundsOf(listings: BoardListing[], campus: { lat: number; lon: number }, ringMiles: number | undefined): LngLatBounds | null {
   if (listings.length === 0) return null;
   const b = new LngLatBounds();
   b.extend([campus.lon, campus.lat]);
+  for (const p of ringPoints(campus, ringMiles)) b.extend(p);
   for (const l of listings) {
     const p = pointOf(l);
     b.extend([p.lon, p.lat]);
@@ -252,6 +271,37 @@ function boundsOf(listings: BoardListing[], campus: { lat: number; lon: number }
 const AREAS = "public-areas";
 /** The lake token by hand: a GL style cannot read CSS variables (see MAP_COLOURS in ./basemap). */
 const AREA_COLOUR = "#1D4F73";
+
+const RING = "distance-ring";
+/** The ink token by hand, as AREA_COLOUR. */
+const RING_COLOUR = "#1C2328";
+const METERS_PER_MILE = 1609.344;
+
+/** The ring's outline as [lon, lat] points; none without a distance filter. */
+function ringPoints(campus: { lat: number; lon: number }, miles: number | undefined): [number, number][] {
+  return miles === undefined ? [] : circleRing({ lat: campus.lat, lon: campus.lon, radiusM: miles * METERS_PER_MILE }, 128);
+}
+
+/** The distance filter's reach: a dashed circle around the campus distances are measured from, or nothing at "Any distance". */
+function drawRing(map: MlMap, campus: { lat: number; lon: number }, miles: number | undefined) {
+  const points = ringPoints(campus, miles);
+  const data = {
+    type: "FeatureCollection" as const,
+    features: points.length ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: points } }] : [],
+  };
+  const source = map.getSource(RING) as GeoJSONSource | undefined;
+  try {
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    if (points.length === 0) return;
+    map.addSource(RING, { type: "geojson", data });
+    map.addLayer({ id: RING, type: "line", source: RING, paint: { "line-color": RING_COLOUR, "line-width": 2, "line-opacity": 0.55, "line-dasharray": [2, 2] } });
+  } catch {
+    // The style is mid-swap; its "style.load" draws it again.
+  }
+}
 
 /** The approximate-area circles, one per public listing; nothing at all for a signed-in map. */
 function drawAreas(map: MlMap, listings: BoardListing[]) {
