@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ACCESS, PUBLIC_AREA, SITE } from "@/config/site";
+import { ACCESS, CAMPUSES, PUBLIC_AREA, SITE } from "@/config/site";
 import { getDb } from "@/db";
 import { landingBoard, type LandingBoard } from "@/server/data/landing";
 import { holidaySeason } from "@/lib/season";
 import { log } from "@/server/log";
+import { viewerCampus } from "@/server/campus";
+import { getViewer } from "@/server/viewer";
+import { CAMPUS_PARAM, type CampusKey } from "@/lib/campus";
+import { formatMoney } from "@/lib/format";
 import { HolidayLights } from "@/components/holiday/HolidayLights";
 import { HolidaySnow } from "@/components/holiday/HolidaySnow";
 import { Mark } from "@/components/Mark";
@@ -36,18 +40,22 @@ const WEBSITE_JSON_LD = JSON.stringify({
 }).replace(/</g, "\\u003c");
 
 /**
- * The front page: the pitch, a board of what is up right now, and the two
- * sides of a sublet. It must render through a database outage, so the board
+ * The front page: the pitch, a door for each side of a sublet (a search for
+ * people looking, a post button for students leaving), and a board of what
+ * is up right now. It must render through a database outage, so the board
  * is best-effort.
  */
 export default async function LandingPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const { deleted } = await searchParams;
-  let board: LandingBoard = { thumbs: [], count: 0, semesters: "" };
+  let board: LandingBoard = { thumbs: [], count: 0, semesters: "", semesterChoices: [] };
   try {
     board = await landingBoard(await getDb());
   } catch (error) {
     log.error("landing.board_failed", error);
   }
+
+  // The search starts on the campus Browse would measure from for this visitor.
+  const campus = await viewerCampus(await getViewer(), undefined);
 
   // Rendered per request (it reads searchParams), so this is today, Eastern.
   const holiday = holidaySeason();
@@ -74,72 +82,101 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             Your account and listing are gone. Thanks for using the site.
           </p>
         )}
-        <section className="grid items-center gap-10 pt-6 md:grid-cols-[1.1fr_1fr]">
+        <section className="grid items-start gap-8 pt-4 md:grid-cols-[1.1fr_1fr] md:gap-10 md:pt-6">
           <div className="flex flex-col gap-5">
-            <h1 className="text-4xl leading-tight font-bold text-ink sm:text-5xl">Sublets near campus, in one place.</h1>
-            <p className="text-lg text-ink-2">
-              Students post the place they&apos;re leaving for a semester; anyone looking for one browses by price, semester and
-              distance from campus, then gets in touch. No fees, no ads, no brokers.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link href="/browse" className="btn-primary px-5 py-3">
-                Browse sublets
-              </Link>
-              <Link href="/sign-in?next=%2Fpost" className="btn-secondary px-5 py-3">
-                Post yours
-              </Link>
+            <div className="flex flex-col gap-3">
+              <h1 className="text-4xl leading-tight font-bold text-ink sm:text-5xl">Sublets near campus, in one place.</h1>
+              <p className="text-lg text-ink-2">No fees, no ads, no brokers.</p>
             </div>
-            <p className="text-sm text-ink-3">
-              Browse without signing in. To message a poster, sign in with a code sent to any email; students also see addresses and
-              contact details. No password, nothing to install.
-            </p>
-            {/* Right under the sign-in line, so nobody without a school address scrolls past the board to find out what they can do. */}
-            <div className="rounded-xl border border-notice-line bg-notice-tint px-4 py-3 text-sm text-ink-2">
-              <p>
-                <strong className="text-ink">Not a student? You can still browse and message any poster.</strong> Sign in with any email to
-                save searches and send messages. Only {ACCESS.audience} can post, so every listing comes from a verified student.
-              </p>
-              <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-                <Link href="/request?kind=school" className="link">
-                  Want {SITE.name} at your school? →
-                </Link>
-                <Link href="/request?kind=access" className="link">
-                  Need to post without a school email? Ask →
-                </Link>
-              </p>
-            </div>
-          </div>
-          <Board board={board} />
-        </section>
 
-        <section className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-paper p-6">
-            <h2 className="text-xl font-bold">Looking for a place</h2>
-            <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-ink-2">
-              <li>
-                Every listing has the same facts: rent, semester, bedrooms, bathrooms, roommates, utilities, amenities, and how far it
-                is from campus.
-              </li>
-              <li>Filter and sort by what matters to you, or see everything on a map.</li>
-              <li>Every poster signed in with a verified student email. Students email or call them straight from the listing; anyone else messages them through us.</li>
-            </ul>
+            {/* The two kinds of visitor each get a door that says what they can do, so nobody has to read a paragraph to find out. */}
+            <div className="flex flex-col gap-3 rounded-2xl border-2 border-lake bg-paper p-5">
+              <h2 className="text-xl font-bold">Looking for a place</h2>
+              <p className="text-ink-2">Open to everyone. Message posters by signing in with any email.</p>
+              <SearchForm semesters={board.semesterChoices} campus={campus} />
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-5">
+              <h2 className="text-xl font-bold">Leaving for a semester</h2>
+              <p className="text-ink-2">
+                For {ACCESS.audience}.{" "}
+                <Link href="/request?kind=access" className="link">
+                  No school email? Ask
+                </Link>
+              </p>
+              <Link href="/sign-in?next=%2Fpost" className="btn-secondary py-3">
+                Post your place
+              </Link>
+            </div>
           </div>
-          <div className="rounded-2xl border border-line bg-paper p-6">
-            <h2 className="text-xl font-bold">Leaving for a semester</h2>
-            <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-ink-2">
-              <li>One form, a few photos, and your place is on the board for the semesters you pick.</li>
-              <li>Share it to a story or a group chat with a link that shows the price and distance, never your address.</li>
-              <li>
-                Pause it, mark it taken, or take it down whenever you like. You see how many people looked and got in touch, never
-                who.
-              </li>
-            </ul>
+
+          <div className="flex flex-col gap-3">
+            <Board board={board} />
+            <p className="text-center text-sm text-ink-3">
+              <Link href="/request?kind=school" className="link">
+                Want {SITE.name} at your school? →
+              </Link>
+            </p>
           </div>
         </section>
       </main>
 
       <SiteFooter />
     </div>
+  );
+}
+
+/** Per-room price caps offered on the front page; Browse's slider does the fine tuning. */
+const MAX_RENT_CHOICES = [700, 900, 1100, 1300] as const;
+
+/**
+ * A plain GET form onto Browse, so it works before any script loads and lands
+ * on Browse's own query string (src/lib/listing-filters.ts). A price filter is
+ * a range there, so a cap goes with min_price=0; Browse drops both when the
+ * cap is left on Any.
+ */
+function SearchForm({ semesters, campus }: { semesters: { code: string; name: string }[]; campus: CampusKey }) {
+  return (
+    <form action="/browse" method="get" className="flex flex-col gap-2.5">
+      <label className="flex flex-col gap-1 text-sm font-bold text-ink-2">
+        Semester
+        <select name="semester" defaultValue="" className="field font-normal">
+          <option value="">Any semester</option>
+          {semesters.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="flex flex-col gap-1 text-sm font-bold text-ink-2">
+          Rent per room
+          <select name="max_price" defaultValue="" className="field font-normal">
+            <option value="">Any</option>
+            {MAX_RENT_CHOICES.map((n) => (
+              <option key={n} value={n}>
+                Up to {formatMoney(n)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-bold text-ink-2">
+          Distance from
+          <select name={CAMPUS_PARAM} defaultValue={campus} className="field font-normal">
+            {CAMPUSES.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <input type="hidden" name="min_price" value="0" />
+      <button type="submit" className="btn-primary mt-1 py-3">
+        Browse sublets
+      </button>
+    </form>
   );
 }
 

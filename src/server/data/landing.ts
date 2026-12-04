@@ -11,6 +11,8 @@ export interface LandingBoard {
   count: number;
   /** "Spring 2027" / "Spring & Summer 2027" / "" */
   semesters: string;
+  /** The same semesters as codes and names, for the front page's semester picker. */
+  semesterChoices: { code: string; name: string }[];
 }
 
 /**
@@ -43,5 +45,5 @@ export async function landingBoard(db: DbOrTx): Promise<LandingBoard> {
     : [];
   const thumbOf = new Map(covers.map((c) => [c.listingId, c.thumb]));
   const thumbs = ids.map((id) => thumbOf.get(id)).filter((t): t is string => Boolean(t));
-  return { thumbs, count: n, semesters: semesterLabel(sems.map((s) => s.name)) };
+  return { thumbs, count: n, semesters: semesterLabel(sems.map((s) => s.name)), semesterChoices: sems };
 }
