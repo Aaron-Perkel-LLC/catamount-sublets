@@ -175,7 +175,7 @@ export function ContactPanel({
             )}
           </div>
           <p className="text-xs leading-5 text-ink-3">
-            Everyone here signed in with a verified student email.
+            Every poster here signed in with a verified student email.
             {relayOpen ? "" : " If no email app opens (Instagram’s browser often won’t), copy the address and message instead."}
           </p>
         </>

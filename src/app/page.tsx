@@ -90,21 +90,21 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
               </Link>
             </div>
             <p className="text-sm text-ink-3">
-              Browse without signing in. To see addresses and get in touch, sign in with a code sent to your school email. No password,
-              nothing to install.
+              Browse without signing in. To message a poster, sign in with a code sent to any email; students also see addresses and
+              contact details. No password, nothing to install.
             </p>
-            {/* Right under the sign-in line, so nobody without a school address scrolls past the board to find out. */}
+            {/* Right under the sign-in line, so nobody without a school address scrolls past the board to find out what they can do. */}
             <div className="rounded-xl border border-notice-line bg-notice-tint px-4 py-3 text-sm text-ink-2">
               <p>
-                <strong className="text-ink">Posting is for {ACCESS.audience}.</strong> Anyone can browse; sign in with any email to save
-                searches and message posters. Want {SITE.name} at your school?
+                <strong className="text-ink">Not a student? You can still browse and message any poster.</strong> Sign in with any email to
+                save searches and send messages. Only {ACCESS.audience} can post, so every listing comes from a verified student.
               </p>
               <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
                 <Link href="/request?kind=school" className="link">
-                  Request your school →
+                  Want {SITE.name} at your school? →
                 </Link>
                 <Link href="/request?kind=access" className="link">
-                  Post without a school email →
+                  Need to post without a school email? Ask →
                 </Link>
               </p>
             </div>
