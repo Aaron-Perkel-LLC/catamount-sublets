@@ -149,6 +149,22 @@ export async function adminSetNoEmail(userId: string, noEmail: boolean): Promise
   return r;
 }
 
+/** Move an account to a new address (admin.changeEmail); `dryRun` previews it. */
+export async function adminChangeEmail(userId: string, email: string, dryRun: boolean): Promise<admin.Result<admin.EmailChange>> {
+  await requireAdmin();
+  const r = await admin.changeEmail(await getDb(), z.string().uuid().parse(userId), email, z.boolean().parse(dryRun));
+  if (r.ok && !dryRun) revalidate();
+  return r;
+}
+
+/** Forget that an address bounces (admin.clearBounce). */
+export async function adminClearBounce(address: string): Promise<admin.Result<{ cleared: boolean }>> {
+  await requireAdmin();
+  const r = await admin.clearBounce(await getDb(), address);
+  if (r.ok) revalidate();
+  return r;
+}
+
 export async function adminDeletePerson(userId: string, dryRun: boolean): Promise<admin.Result<admin.DeletionReport>> {
   const me = await requireAdmin();
   const r = await admin.deletePerson(await getDb(), z.string().uuid().parse(userId), me.id, dryRun);

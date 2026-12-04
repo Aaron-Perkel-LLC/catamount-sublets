@@ -81,6 +81,15 @@ Messages people send a poster through the site go from `relay@messages.catamount
 4. Press **Verify**. Create a sending-only API key scoped to `messages.catamountsublets.com` and set it as `RESEND_MESSAGES_API_KEY` for Production (and Preview, to test from one: only to your own listing, because previews send through production Resend). Redeploy.
 5. While the key is missing the relay's form says messaging is unavailable (`relayBlockers()`); it never falls back to another key. Check: message your own listing from a second account and read the headers (`dkim=pass header.d=messages.…`, `dmarc=pass`).
 
+### 5c. The bounce webhook (Aaron's)
+
+Resend tells the site when mail to an address stops arriving: a hard bounce (a graduate's school mailbox closes), a send it suppressed, or a spam report. `/api/email/webhook` (src/server/services/mail-events.ts) records the address; a listing whose poster is reached there (their contact email, or the account's) comes off the board until it works again, and the admin gets a notice. A spam report marks that account Stop email. One webhook covers every sending domain.
+
+1. Resend → **Webhooks** → **Add endpoint**: URL `https://catamountsublets.com/api/email/webhook`, events **email.bounced**, **email.complained** and **email.suppressed** (nothing else; other events are acknowledged and ignored).
+2. Open the new webhook and copy its **Signing secret** (starts `whsec_`). Set it in Vercel as `RESEND_WEBHOOK_SECRET` for **Production** only (previews never get events: the webhook points at production). Redeploy.
+3. Check: Resend's webhook page lists each delivery and its response. Until the secret is set the route answers 503 and Resend retries for about a day, so set the variable before adding the endpoint, or expect a few failed deliveries in that list.
+4. Undoing it for an address: the person signs in (a code reached them), or Admin → the person → Email → **Clear**. If Resend suppressed the address, remove it under Resend → **Suppressions** too, or the next mail is suppressed again.
+
 ## 6. Vercel Cron
 
 `vercel.json`: `/api/cron/sweep` once a day at 09:20 UTC, authenticated by `CRON_SECRET`. Hobby allowed daily schedules only, with up to an hour of jitter; both were fine for a sweep.

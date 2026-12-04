@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Card, Empty } from "@/components/admin/Card";
-import { OpenPostButton, PersonActions } from "@/components/admin/PersonActions";
+import { ClearBounceButton, OpenPostButton, PersonActions } from "@/components/admin/PersonActions";
 import { Pill } from "@/components/admin/Pill";
 import { CARD, LABEL, LINK, MUTED, NUM, ZERO, num } from "@/components/admin/ui";
 import { getDb } from "@/db";
@@ -13,6 +13,8 @@ import { LEFT_OUT_REASONS, type LeftOutReason } from "@/lib/email";
 import { LISTING_STATUSES, type ListingStatus } from "@/lib/options";
 import { requireAdminPage } from "@/server/auth";
 import { personProfile } from "@/server/data/admin-person";
+import type { Undeliverable } from "@/server/data/undeliverable";
+import { UNDELIVERABLE_REASONS } from "@/lib/undeliverable";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,6 +35,20 @@ function when(d: Date | null, now: Date): ReactNode {
     <>
       {shortDate(d, now)} <span className="text-ink-3">· {ago}</span>
     </>
+  );
+}
+
+/** A bounce on record for an address: when, what the mail server said, and Clear. */
+function Bounce({ b, now }: { b: Undeliverable; now: Date }) {
+  return (
+    <span className="inline-flex flex-col items-end gap-0.5">
+      <span>
+        <span className="font-semibold text-error-ink">{UNDELIVERABLE_REASONS[b.reason] ?? b.reason}</span> since {shortDate(b.firstAt, now)}
+        {b.events > 1 ? <span className="text-ink-3"> · {num(b.events)} times, last {shortDate(b.lastAt, now)}</span> : null}
+      </span>
+      {b.detail && <span className="text-xs text-ink-3">{b.detail}</span>}
+      <ClearBounceButton address={b.address} />
+    </span>
   );
 }
 
@@ -92,6 +108,11 @@ export default async function AdminPerson({ params, searchParams }: { params: Pr
             )}
             {p.banned && <Pill tone="bad">Banned</Pill>}
             {p.noEmail && <Pill>No email</Pill>}
+            {p.bounce && (
+              <Pill tone="bad" title="Mail to this address bounces: they can't get a sign-in code">
+                Email bounces
+              </Pill>
+            )}
           </div>
           {p.name && <p className="text-sm break-all text-ink-2">{p.email}</p>}
           <p className={MUTED}>
@@ -108,13 +129,26 @@ export default async function AdminPerson({ params, searchParams }: { params: Pr
             <Row label="Last sign-in">{when(p.lastLoginAt, now)}</Row>
             <Row label="Last seen">{when(p.lastSeenAt, now)}</Row>
             <Row label="Signed in on">{p.sessions === 0 ? <span className="text-ink-3">No devices</span> : `${num(p.sessions)} device${p.sessions === 1 ? "" : "s"}`}</Row>
+            <Row label="Email">
+              {p.bounce ? <Bounce b={p.bounce} now={now} /> : <span className="text-ink-3">No bounces</span>}
+            </Row>
+            {p.contactEmail && (
+              <Row label="Listing contact email">
+                <span className="break-all">{p.contactEmail.address}</span>
+                {p.contactEmail.bounce && (
+                  <span className="block">
+                    <Bounce b={p.contactEmail.bounce} now={now} />
+                  </span>
+                )}
+              </Row>
+            )}
             <Row label="Name they typed">{typed || <span className="text-ink-3">Not asked yet</span>}</Row>
             {p.legacyNetid && <Row label="Old site login">{p.legacyNetid}</Row>}
             <Row label="Announcement email">
               {p.noEmail ? (
                 <>
                   Stopped{p.noEmailAt ? ` ${shortDate(p.noEmailAt, now)}` : ""}
-                  <span className="text-ink-3"> · {p.noEmailSource === "unsubscribe" ? "their unsubscribe link" : "by you"}</span>
+                  <span className="text-ink-3"> · {p.noEmailSource === "unsubscribe" ? "their unsubscribe link" : p.noEmailSource === "complaint" ? "they reported one as spam" : "by you"}</span>
                 </>
               ) : (
                 "Gets it"
@@ -142,6 +176,11 @@ export default async function AdminPerson({ params, searchParams }: { params: Pr
                   <Pill tone={l.status === "open" ? "good" : l.status === "taken" ? "info" : "muted"}>{LISTING_STATUSES[l.status as ListingStatus] ?? l.status}</Pill>
                   {l.onBoard ? <Pill tone="outline">On the board</Pill> : <Pill tone="warn">Not on the board</Pill>}
                   {l.hidden && <Pill tone="warn">Hidden</Pill>}
+                  {l.unreachable && (
+                    <Pill tone="bad" title="Mail to the address seekers reach them at bounces. It comes back when they sign in, or when you clear the bounce or change their email.">
+                      Poster unreachable
+                    </Pill>
+                  )}
                   {l.signedInOnly && <Pill tone="outline">Students only</Pill>}
                   {l.legacyImport && <Pill tone="outline">From the old site</Pill>}
                 </div>

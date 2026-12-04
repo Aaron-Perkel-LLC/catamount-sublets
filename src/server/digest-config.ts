@@ -30,3 +30,12 @@ export function digestResendKey(): string | undefined {
 export function messagesResendKey(): string | undefined {
   return process.env.RESEND_MESSAGES_API_KEY || undefined;
 }
+
+/**
+ * The signing secret of the Resend webhook that reports bounces and spam
+ * reports (src/app/api/email/webhook/route.ts). Without it the webhook
+ * answers 503 and nothing is recorded.
+ */
+export function resendWebhookSecret(): string | undefined {
+  return process.env.RESEND_WEBHOOK_SECRET || undefined;
+}

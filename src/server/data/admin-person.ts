@@ -7,6 +7,7 @@ import { type DeliveryStatus, type EmailAudience, isGroup } from "@/lib/email";
 import { type AdminPost, adminPosts } from "./admin-listings";
 import { type ListingNumbers, listingNumbers } from "./admin-metrics";
 import { shownName } from "./names";
+import { type Undeliverable, undeliverableByAddress } from "./undeliverable";
 
 /**
  * One person as the admin sees them: the account, their listing and its
@@ -33,8 +34,12 @@ export interface PersonProfile {
   banReason: string | null;
   noEmail: boolean;
   noEmailAt: Date | null;
-  /** `admin`, or `unsubscribe` (the one-click link in a group email). */
+  /** `admin`, `unsubscribe` (the one-click link in a group email), or `complaint` (they reported one of ours as spam). */
   noEmailSource: string | null;
+  /** Mail to their account's address bounces (undeliverable_addresses); null when it doesn't. */
+  bounce: Undeliverable | null;
+  /** Their listing's own contact email, when it is set and differs from the account's, and whether mail to it bounces. */
+  contactEmail: { address: string; bounce: Undeliverable | null } | null;
   createdAt: Date;
   lastLoginAt: Date | null;
   /** The later of the last sign-in and the last use of a session (sessions refresh at most daily). */
@@ -54,7 +59,7 @@ const ZERO: ListingNumbers = { views: 0, contacts: 0, converted: 0, shares: 0, a
 /** The person's profile, with their listing's numbers over `r`; null for no such account. */
 export async function personProfile(db: DbOrTx, userId: string, r: ResolvedRange): Promise<PersonProfile | null> {
   const [u] = await db
-    .select({ u: user, displayName: listings.displayName })
+    .select({ u: user, displayName: listings.displayName, contactEmail: listings.contactEmail })
     .from(user)
     .leftJoin(listings, eq(listings.userId, user.id))
     .where(eq(user.id, userId));
@@ -97,6 +102,9 @@ export async function personProfile(db: DbOrTx, userId: string, r: ResolvedRange
       .orderBy(desc(accessRequests.createdAt)),
   ]);
 
+  const contact = u.contactEmail?.trim().toLowerCase() || null;
+  const otherContact = contact && contact !== p.email ? contact : null;
+  const bounces = await undeliverableByAddress(db, [p.email, ...(otherContact ? [otherContact] : [])]);
   const post = posts[0] ?? null;
   const numbers = post ? ((await listingNumbers(db, r, post.id)).get(post.id) ?? ZERO) : ZERO;
   const lastUsed = sess?.lastUsed ?? null;
@@ -115,6 +123,8 @@ export async function personProfile(db: DbOrTx, userId: string, r: ResolvedRange
     noEmail: p.noEmail,
     noEmailAt: p.noEmailAt,
     noEmailSource: p.noEmailSource,
+    bounce: bounces.get(p.email) ?? null,
+    contactEmail: otherContact ? { address: otherContact, bounce: bounces.get(otherContact) ?? null } : null,
     createdAt: p.createdAt,
     lastLoginAt: p.lastLoginAt,
     lastSeenAt,

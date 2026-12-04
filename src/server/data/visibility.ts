@@ -1,11 +1,12 @@
 import { and, eq, exists, sql, type SQL } from "drizzle-orm";
 import { campusPoint, type CampusKey, DEFAULT_CAMPUS } from "@/lib/campus";
-import { listingPhotos, listings, listingSemesters, semesters, user } from "@/db/schema";
+import { listingPhotos, listings, listingSemesters, semesters, undeliverableAddresses, user } from "@/db/schema";
 import type { Audience } from "@/lib/viewer";
 
 /**
  * A listing is on the board when its semester is visible, its poster has
- * not taken it down, it has a photo, and its poster is not banned. The rule
+ * not taken it down, it has a photo, its poster is not banned, and mail to
+ * the poster isn't bouncing. The rule
  * lives here, once, as query fragments: every query that shows listings to
  * students filters through publicListingWhere().
  *
@@ -40,6 +41,26 @@ export function posterNotBannedWhere(): SQL {
 }
 
 /**
+ * The address seekers reach the poster at: the listing's contact email when
+ * it has one, else the account's. Lowercased, as undeliverable_addresses
+ * stores it. The relay (relayTarget) sends to the same address.
+ */
+export function reachAddressSql(): SQL<string> {
+  return sql<string>`coalesce(nullif(lower(btrim(${listings.contactEmail})), ''), (select ru.email from ${user} ru where ru.id = ${listings.userId}))`;
+}
+
+/**
+ * A listing comes off the board while mail to its poster bounces (since 3
+ * Dec 2026): a graduate's school mailbox closes, they can't sign in to take
+ * it down, and every seeker who writes would get nothing back. It stays in
+ * the database and returns by itself once the address works again (they sign
+ * in, or the admin clears it or moves the account to a new address).
+ */
+export function posterReachableWhere(): SQL {
+  return sql`not exists (select 1 from ${undeliverableAddresses} ua where ua.address = ${reachAddressSql()})`;
+}
+
+/**
  * On the public board too (signed-out visitors and community accounts): the
  * poster has not kept it to students, and its approximate area has been
  * worked out. A missing area keeps it off (fails closed). Always ANDed onto
@@ -51,7 +72,7 @@ export function publicAudienceWhere(): SQL {
 }
 
 export function publicListingWhere(): SQL {
-  return and(visibleSemesterWhere(), eq(listings.status, "open"), hasPhotoWhere(), posterNotBannedWhere())!;
+  return and(visibleSemesterWhere(), eq(listings.status, "open"), hasPhotoWhere(), posterNotBannedWhere(), posterReachableWhere())!;
 }
 
 /**

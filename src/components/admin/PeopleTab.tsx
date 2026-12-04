@@ -107,6 +107,11 @@ export function PeopleTab({
               </Pill>
             )}
             {p.noEmail && <Pill>No email</Pill>}
+            {p.bouncing && (
+              <Pill tone="bad" title="Mail to this address bounces: they can't get a sign-in code. Change their email or clear it on their page.">
+                Email bounces
+              </Pill>
+            )}
           </span>
           {p.name && <span className="text-xs break-all text-ink-3">{mark(p.email)}</span>}
         </span>
@@ -128,6 +133,11 @@ export function PeopleTab({
             </button>
             {p.post.status !== "open" && <Pill tone={p.post.status === "taken" ? "info" : "muted"}>{LISTING_STATUSES[p.post.status as ListingStatus] ?? p.post.status}</Pill>}
             {p.post.hidden && <Pill tone="warn">Hidden</Pill>}
+            {p.post.unreachable && (
+              <Pill tone="warn" title="Off the board: mail to the poster bounces">
+                Unreachable
+              </Pill>
+            )}
           </span>
         ) : null,
     },

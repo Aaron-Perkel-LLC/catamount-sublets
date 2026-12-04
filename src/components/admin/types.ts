@@ -31,6 +31,8 @@ export interface PostSummaryDto {
   priceText: string;
   status: string;
   hidden: boolean;
+  /** Off the board because mail to the poster bounces. */
+  unreachable: boolean;
   photos: number;
   semesterLabel: string;
 }
@@ -48,6 +50,8 @@ export interface PersonDto {
   lastLoginAt: string | null;
   createdAt: string;
   legacyNetid: string | null;
+  /** Mail to their address bounces. */
+  bouncing: boolean;
   post: PostSummaryDto | null;
 }
 
