@@ -16,7 +16,7 @@ describe("robots and sitemap", () => {
   });
 
   it("lets the signed-out board, map and listings be crawled", () => {
-    for (const path of ["/browse", "/map", "/listing/12"]) expect(disallow.some((d) => d && path.startsWith(d))).toBe(false);
+    for (const path of ["/browse", "/listing/12"]) expect(disallow.some((d) => d && path.startsWith(d))).toBe(false);
   });
 
   it("keeps the signed-in-only pages out", () => {

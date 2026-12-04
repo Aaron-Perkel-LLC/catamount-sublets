@@ -15,7 +15,7 @@ import {
 } from "./options";
 
 /**
- * The Browse and Map query string, parsed leniently: an unusable value is
+ * The Browse query string (either view), parsed leniently: an unusable value is
  * dropped rather than rejected, because these come from URLs people share.
  * An untouched slider leaves its parameter empty, so it is not a filter.
  */
@@ -47,6 +47,13 @@ export interface ListingQuery {
 }
 
 export type SearchParams = Record<string, string | string[] | undefined>;
+
+/** Browse's two views of one filtered board: the grid of cards, or the same listings on a map (`view=map`). */
+export type BoardView = "list" | "map";
+export const VIEW_PARAM = "view";
+/** Where the board lives, per view. `/map` is an old address that redirects to the second (next.config.ts). */
+export const BOARD_PATH = "/browse";
+export const MAP_PATH = `${BOARD_PATH}?${VIEW_PARAM}=map`;
 
 const one = (v: string | string[] | undefined): string | undefined => {
   const s = Array.isArray(v) ? v[0] : v;
@@ -92,6 +99,23 @@ export function parseListingQuery(params: SearchParams): ListingQuery {
   };
 }
 
+/** Which view the URL asks for: the map only for exactly `view=map`, the list for anything else. */
+export function boardView(params: SearchParams): BoardView {
+  return one(params[VIEW_PARAM]) === "map" ? "map" : "list";
+}
+
+/**
+ * Browse's whole query string for a set of filters: the filter half, then the
+ * sort and the view when they aren't the defaults. The sort rides along on
+ * the map (which doesn't use it) so it is still there back on the list.
+ */
+export function boardSearchParams(q: ListingQuery, view: BoardView): URLSearchParams {
+  const p = filterSearchParams(q);
+  if (q.sort !== "newest") p.set("sort", q.sort);
+  if (view === "map") p.set(VIEW_PARAM, "map");
+  return p;
+}
+
 /** How many filters are in use, for the phone's Filters badge. */
 export function filterCount(q: ListingQuery): number {
   let n = 0;
@@ -107,8 +131,8 @@ export function filterCount(q: ListingQuery): number {
 }
 
 /**
- * The filter half of the query string (no sort, no empties), to carry across
- * Browse ↔ Map. Keys go out in a fixed order with defaults left out, and
+ * The filter half of the query string (no sort, no view, no empties), which
+ * is what a saved search stores. Keys go out in a fixed order with defaults left out, and
  * newer filters are appended after the older ones, so a saved search stored
  * before them re-canonicalises to exactly its stored string.
  */

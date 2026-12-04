@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/config/site";
+import { MAP_PATH } from "./listing-filters";
 
 /**
  * The pages a search engine may list: the front page, sign-in, about, privacy, What's new, the
@@ -11,7 +12,7 @@ export function sitemapEntries(listings: readonly { id: number; lastModified: st
   return [
     { url: SITE.url, changeFrequency: "daily", priority: 1 },
     { url: `${SITE.url}/browse`, changeFrequency: "hourly", priority: 0.9 },
-    { url: `${SITE.url}/map`, changeFrequency: "hourly", priority: 0.6 },
+    { url: `${SITE.url}${MAP_PATH}`, changeFrequency: "hourly", priority: 0.6 },
     ...listings.map((l) => ({ url: `${SITE.url}/listing/${l.id}`, lastModified: l.lastModified, changeFrequency: "daily" as const, priority: 0.7 })),
     { url: `${SITE.url}/sign-in`, changeFrequency: "yearly", priority: 0.5 },
     { url: `${SITE.url}/about`, changeFrequency: "monthly", priority: 0.5 },

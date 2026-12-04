@@ -15,7 +15,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *    a redirect to sign-in without touching the database. The real check is
  *    src/app/(app)/layout.tsx, which validates the session on every request.
  *
- * 3. The board (/browse, /map, /listing/…) is open to signed-out visitors and
+ * 3. The board (/browse, /listing/…) is open to signed-out visitors and
  *    renders differently with a session, so no cache between here and the
  *    browser may keep one render and hand it to someone else: private,
  *    no-store. (No Vary: Cookie. A cache that honours Vary honours no-store
@@ -25,7 +25,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *    and check:public-leaks hold both.)
  */
 const PROTECTED = ["/post", "/account", "/saved", "/admin", "/welcome"];
-const BOARD = ["/browse", "/map", "/listing"];
+const BOARD = ["/browse", "/listing"];
 const under = (pathname: string, roots: readonly string[]) => roots.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 const COOKIE_NAMES = ["__Secure-catamount.session_token", "catamount.session_token"];
 

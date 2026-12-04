@@ -21,7 +21,7 @@ import {
 export type { AttachResult, PhotosResult, SaveState };
 
 const revalidate = () => {
-  for (const p of ["/browse", "/map", "/post", "/"]) revalidatePath(p);
+  for (const p of ["/browse", "/post", "/"]) revalidatePath(p);
 };
 
 /** Create or update the signed-in person's one listing. */

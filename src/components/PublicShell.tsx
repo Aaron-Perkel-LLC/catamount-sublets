@@ -12,7 +12,7 @@ import type { NoticeDto } from "@/lib/notices";
 import { holidaySeason } from "@/lib/season";
 
 /**
- * The board's frame for a signed-out visitor: the name, Browse and Map, and
+ * The board's frame for a signed-out visitor: the name, Browse, and
  * Sign in (coming back to the page they were on). Nothing in it reads a
  * session or a listing. `notice` is an `everyone` popup the layout fetched
  * for a signed-out viewer (noticeFor), never one for signed-in audiences.

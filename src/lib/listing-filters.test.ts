@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalFilterQuery, defaultSearchName, describeFilters, filterCount, filterSearchParams, parseListingQuery, parseSavedQuery, withQuery } from "./listing-filters";
+import { boardSearchParams, boardView, canonicalFilterQuery, defaultSearchName, describeFilters, filterCount, filterSearchParams, parseListingQuery, parseSavedQuery, withQuery } from "./listing-filters";
 
 it("parses a shared URL leniently", () => {
   const q = parseListingQuery({
@@ -121,5 +121,31 @@ describe("rooms and roommates filters", () => {
 
   it("says them in words", () => {
     expect(describeFilters(parseListingQuery({ min_price: "0", max_price: "900", rooms: "3", no_roommates: "1" }))).toBe("Up to $900 · 3+ rooms · No roommates");
+  });
+});
+
+describe("Browse's view (list or map)", () => {
+  it("is the map only for view=map", () => {
+    expect(boardView({ view: "map" })).toBe("map");
+    for (const v of [undefined, "", "list", "MAP", "satellite"]) expect(boardView({ view: v })).toBe("list");
+    expect(boardView({ view: ["map", "list"] })).toBe("map");
+  });
+
+  it("rides in the URL beside the filters and the sort, and switching it changes nothing else", () => {
+    const q = parseListingQuery({ min_price: "0", max_price: "900", semester: "spring27", amenities: ["pets"], rooms: "2", sort: "closest", view: "map" });
+    const list = boardSearchParams(q, "list").toString();
+    const map = boardSearchParams(q, "map").toString();
+    expect(map).toBe(`${list}&view=map`);
+    expect(list).toContain("min_price=0&max_price=900");
+    expect(list).toContain("sort=closest");
+    // The same filters come back out of either URL.
+    const back = parseListingQuery(Object.fromEntries(new URLSearchParams(map)));
+    expect(filterSearchParams(back).toString()).toBe(filterSearchParams(q).toString());
+    expect(boardSearchParams(parseListingQuery({}), "list").toString()).toBe("");
+    expect(boardSearchParams(parseListingQuery({}), "map").toString()).toBe("view=map");
+  });
+
+  it("is never part of a saved search", () => {
+    expect(canonicalFilterQuery("semester=spring27&view=map&sort=closest")).toBe("semester=spring27");
   });
 });

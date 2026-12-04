@@ -1,16 +1,17 @@
 "use client";
 
-import { LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { CAMPUSES } from "@/config/site";
 import { CAMPUS_COOKIE, type CampusKey, campusPoint, isCampusKey } from "@/lib/campus";
 import { formatMoney } from "@/lib/format";
-import { filterSearchParams, type ListingQuery, withQuery } from "@/lib/listing-filters";
+import { BOARD_PATH, type BoardView, boardSearchParams, type ListingQuery, MAP_PATH, withQuery } from "@/lib/listing-filters";
 import { AMENITY_FILTERS, AMENITY_FILTER_VALUES, MIN_ROOMS_FILTERS, OPEN_TO_FILTERS, OPEN_TO_VALUES, type AmenityFilter } from "@/lib/options";
 import type { FilterBounds } from "@/server/data/listings";
 import { DualRange, SingleRange } from "./RangeSlider";
+import { ViewSwitch } from "./ViewSwitch";
 
 export interface SemesterOption {
   code: string;
@@ -18,7 +19,8 @@ export interface SemesterOption {
 }
 
 interface Props {
-  mode: "browse" | "map";
+  /** Which of Browse's two views the filters sit above. */
+  view: BoardView;
   /** The URL's filters as given: `campus` only when the URL names one. */
   query: ListingQuery;
   /** The campus distances are measured from: the URL's, else the viewer's (src/server/campus.ts). */
@@ -32,21 +34,22 @@ interface Props {
   resultCount: number;
   /** Signed out: no roommate-preference filter (preferences are for signed-in students only). */
   signedOut?: boolean;
-  /** On a phone, beside the Filters button (Browse: the sort). */
+  /** On a phone, beside the Filters button (the list's sort). */
   phoneTools?: ReactNode;
 }
 
 const PHONE = "(max-width: 767px)";
 
 /**
- * The filters, shared by Browse and Map. A change rewrites the URL's query
- * (replace, not push) and lets the server re-render the board; an untouched
- * slider leaves its parameter out, so it is not a filter. On a desktop it is
- * an inline panel; on a phone a bottom sheet behind a sticky bar.
+ * The filters above Browse, the same in its list and map views. A change
+ * rewrites the URL's query (replace, not push), keeping the view, and lets
+ * the server re-render the board; an untouched slider leaves its parameter
+ * out, so it is not a filter. On a desktop it is an inline panel; on a phone
+ * a bottom sheet behind a bar that also holds the List/Map switch (on a
+ * desktop the switch is in SortBar, beside the count).
  */
-export function FilterBar({ mode, query, campus, bounds, semesters, emptySemesters, count, resultCount, signedOut = false, phoneTools }: Props) {
+export function FilterBar({ view, query, campus, bounds, semesters, emptySemesters, count, resultCount, signedOut = false, phoneTools }: Props) {
   const router = useRouter();
-  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [local, setLocal] = useState<ListingQuery>(query);
   const [open, setOpen] = useState(false);
@@ -66,17 +69,15 @@ export function FilterBar({ mode, query, campus, bounds, semesters, emptySemeste
     (next: ListingQuery, immediate = false) => {
       setLocal(next);
       const run = () => {
-        const p = filterSearchParams(next);
-        if (mode === "browse" && next.sort !== "newest") p.set("sort", next.sort);
-        const href = withQuery(pathname, p);
-        if (href === withQuery(pathname, currentParams(query, mode))) return;
+        const href = withQuery(BOARD_PATH, boardSearchParams(next, view));
+        if (href === withQuery(BOARD_PATH, boardSearchParams(query, view))) return;
         startTransition(() => router.replace(href, { scroll: false }));
       };
       if (timer.current) clearTimeout(timer.current);
       if (immediate) run();
       else timer.current = setTimeout(run, 300);
     },
-    [mode, pathname, query, router],
+    [view, query, router],
   );
 
   // Price and distance edits are applied on release; everything else at once.
@@ -100,7 +101,6 @@ export function FilterBar({ mode, query, campus, bounds, semesters, emptySemeste
     apply({ ...local, amenities: local.amenities.includes(a) ? local.amenities.filter((x) => x !== a) : [...local.amenities, a] }, true);
 
   const active = count > 0;
-  const carry = filterSearchParams(query);
 
   // Phone sheet: focus trap, Escape, close when the viewport widens.
   useEffect(() => {
@@ -136,25 +136,6 @@ export function FilterBar({ mode, query, campus, bounds, semesters, emptySemeste
     };
   }, [open]);
 
-  const viewSwitch = (
-    <nav className="flex rounded-lg border border-line bg-paper p-0.5 text-sm font-bold" aria-label="View listings as">
-      <Link
-        href={withQuery("/browse", carry)}
-        aria-current={mode === "browse" ? "page" : undefined}
-        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 ${mode === "browse" ? "bg-lake text-paper" : "text-ink-2"}`}
-      >
-        <LayoutGrid className="h-4 w-4" aria-hidden /> List
-      </Link>
-      <Link
-        href={withQuery("/map", carry)}
-        aria-current={mode === "map" ? "page" : undefined}
-        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 ${mode === "map" ? "bg-lake text-paper" : "text-ink-2"}`}
-      >
-        <MapIcon className="h-4 w-4" aria-hidden /> Map
-      </Link>
-    </nav>
-  );
-
   return (
     <div className="flex flex-col gap-3" data-pending={pending || undefined}>
       <div className="flex items-center justify-between gap-3 md:hidden">
@@ -172,7 +153,7 @@ export function FilterBar({ mode, query, campus, bounds, semesters, emptySemeste
           </button>
           {phoneTools}
         </div>
-        {viewSwitch}
+        <ViewSwitch view={view} />
       </div>
 
       {open && <div className="fixed inset-0 z-30 bg-ink/50 md:hidden" onClick={() => setOpen(false)} aria-hidden />}
@@ -333,7 +314,7 @@ export function FilterBar({ mode, query, campus, bounds, semesters, emptySemeste
             No roommates
           </button>
           {active && (
-            <Link href={pathname} className="link text-sm" onClick={() => setOpen(false)}>
+            <Link href={view === "map" ? MAP_PATH : BOARD_PATH} scroll={false} className="link text-sm" onClick={() => setOpen(false)}>
               Clear filters
             </Link>
           )}
@@ -341,11 +322,10 @@ export function FilterBar({ mode, query, campus, bounds, semesters, emptySemeste
 
         <div className="mt-4 md:hidden">
           <button type="submit" className="btn-primary w-full">
-            {mode === "map" ? "Show on map" : resultCount === 0 ? "No matches yet" : `Show ${resultCount} sublet${resultCount === 1 ? "" : "s"}`}
+            {view === "map" ? "Show on map" : resultCount === 0 ? "No matches yet" : `Show ${resultCount} sublet${resultCount === 1 ? "" : "s"}`}
           </button>
         </div>
       </form>
-      {/* No List/Map switch on a desktop: the bar's Browse and Map links carry the filters the same way. */}
     </div>
   );
 }
@@ -354,10 +334,4 @@ export function FilterBar({ mode, query, campus, bounds, semesters, emptySemeste
 function rememberCampus(key: CampusKey) {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
   document.cookie = `${CAMPUS_COOKIE}=${key}; path=/; max-age=31536000; samesite=lax${secure}`;
-}
-
-function currentParams(query: ListingQuery, mode: "browse" | "map"): URLSearchParams {
-  const p = filterSearchParams(query);
-  if (mode === "browse" && query.sort !== "newest") p.set("sort", query.sort);
-  return p;
 }

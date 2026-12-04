@@ -13,6 +13,6 @@ export async function answerOutcomeAction(t: string, a: string): Promise<AnswerR
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
   const result = await answerFromLink(await getDb(), { t, a }, ip);
   // A taken listing leaves the board, a reopened one returns, and a confirmed one shows its date.
-  if (result.ok && result.effect !== "gone" && result.effect !== "unchanged") for (const p of ["/browse", "/map", "/post", "/"]) revalidatePath(p);
+  if (result.ok && result.effect !== "gone" && result.effect !== "unchanged") for (const p of ["/browse", "/post", "/"]) revalidatePath(p);
   return result;
 }

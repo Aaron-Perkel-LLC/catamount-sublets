@@ -30,7 +30,7 @@ describe("admin changes that take a listing off the signed-out board refresh the
     ["a semester switched off", () => actions.adminToggleSemester("spring27")],
   ])("%s", async (_, run) => {
     await run();
-    expect(revalidated).toEqual(expect.arrayContaining(["/", "/browse", "/map"]));
+    expect(revalidated).toEqual(expect.arrayContaining(["/", "/browse"]));
   });
 
   it("not on a dry run that changes nothing", async () => {

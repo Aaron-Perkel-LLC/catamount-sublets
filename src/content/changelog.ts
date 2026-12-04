@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-04",
+    title: "Browse and the map are one page",
+    body: "On a computer, Browse now has the same List and Map switch as on a phone, beside the count of sublets. Your filters stay as they are when you switch, and old links to the map still work.",
+    link: { href: "/browse?view=map", label: "Open the map" },
+  },
+  {
+    date: "2026-12-04",
     title: "Save the places you like",
     body: "Every listing now has a heart. Press it to keep the listing on your Saved page, so you can compare places and come back to them from any device. Only you see your list, and it works with any account.",
     link: { href: "/saved", label: "Saved" },
@@ -131,6 +137,6 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-10-09",
     title: "Map pins open in view",
     body: "Opening a pin on the map now centres it with room for its popup, and the popup's close button is easier to tap.",
-    link: { href: "/map", label: "Open the map" },
+    link: { href: "/browse?view=map", label: "Open the map" },
   },
 ];
