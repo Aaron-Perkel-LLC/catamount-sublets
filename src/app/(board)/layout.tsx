@@ -8,7 +8,7 @@ import { noticeFor } from "@/server/data/notices";
 import { log } from "@/server/log";
 
 /**
- * Browse, Map and a single listing: open to everyone. With a session (a
+ * Browse (its list and its map) and a single listing: open to everyone. With a session (a
  * student or a community account) they render inside the signed-in frame and
  * its welcome gate; without one, inside the public frame. What the pages
  * show is getViewer()'s call, not this layout's: a community account gets

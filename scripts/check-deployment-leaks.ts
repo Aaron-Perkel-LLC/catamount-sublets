@@ -106,7 +106,7 @@ async function main(): Promise<number> {
 
   console.log(`${BASE}: ${counts[0].open} open listings, ${counts[0].public} public; ${needles.length} private strings and ${points.length} true points (every open listing's) to look for`);
   const pubIds = pub.map((r) => Number(r.id));
-  const pages = ["/", "/browse", "/map", "/browse?sort=closest&max_distance=2", ...pubIds.map((id) => `/listing/${id}`), ...pubIds.map((id) => `/browse?id=${id}&via=share`)];
+  const pages = ["/", "/browse", "/browse?view=map", "/browse?sort=closest&max_distance=2", ...pubIds.map((id) => `/listing/${id}`), ...pubIds.map((id) => `/browse?id=${id}&via=share`)];
   for (const p of pages) {
     for (const rsc of [false, true]) {
       const r = await get(p, rsc);

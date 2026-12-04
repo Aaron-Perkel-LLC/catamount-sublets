@@ -255,7 +255,7 @@ async function main(): Promise<number> {
   console.log(`Seeded ${dataDir}; starting next start on :${PORT}`);
   const stop = await startServer();
   try {
-    const pages = ["/", "/browse", "/map", `/listing/${publicId}`, `/browse?id=${publicId}&via=share`, "/browse?sort=closest&maxDistance=3"];
+    const pages = ["/", "/browse", "/browse?view=map", `/listing/${publicId}`, `/browse?id=${publicId}&via=share`, "/browse?sort=closest&maxDistance=3"];
 
     console.log("Signed out, HTML and RSC payloads:");
     for (const p of pages) {
@@ -283,8 +283,8 @@ async function main(): Promise<number> {
     for (const [label, body] of [["/browse (RSC)", boardRsc.body], [`/listing/${houseId}`, housePage.body], ["/browse?rooms=4… (RSC)", houseBoard.body]] as const) {
       check(!/Groupwood/i.test(body), `${label}: none of the house's address, poster or description`);
     }
-    const mapRsc = await get("/map", { rsc: true });
-    check(/"area":\{"lat":[\d.]+,"lon":-[\d.]+,"radiusM":150\}/.test(mapRsc.body), "/map (RSC): carries its approximate area");
+    const mapRsc = await get("/browse?view=map", { rsc: true });
+    check(/"area":\{"lat":[\d.]+,"lon":-[\d.]+,"radiusM":150\}/.test(mapRsc.body), "/browse?view=map (RSC): carries its approximate area");
     const page = await get(`/listing/${publicId}`);
     check(/2BR · /.test(page.body) && page.body.includes("$875"), `/listing/${publicId}: shows the public listing`);
     const plain = page.body.replace(/<!-- -->/g, "");
@@ -295,7 +295,7 @@ async function main(): Promise<number> {
     check(/<meta name="robots" content="noindex/.test(page.body) === false, `/listing/${publicId}: indexable`);
 
     console.log("Caching headers on the board (no shared cache may keep a render):");
-    for (const p of ["/browse", "/map", `/listing/${publicId}`, `/listing/${hiddenId}`, `/browse?id=${publicId}&via=share`]) {
+    for (const p of ["/browse", "/browse?view=map", `/listing/${publicId}`, `/listing/${hiddenId}`, `/browse?id=${publicId}&via=share`]) {
       for (const opts of [{}, { rsc: true }, { cookie }, { cookie, rsc: true }]) {
         const r = await get(p, opts);
         const cc = r.headers.get("cache-control") ?? "";
@@ -324,7 +324,7 @@ async function main(): Promise<number> {
       "/browse (RSC): Summer 2027 (signed-in-only listings only) is not a semester with listings",
     );
     check(/"emptySemesters":\[[^\]]*summer27/.test(browseRsc.body), "/browse (RSC): Summer 2027 is listed as (none yet), like any empty semester");
-    check(!sems((await get("/map", { rsc: true })).body).includes("summer27"), "/map (RSC): Summer 2027 is not a semester with listings");
+    check(!sems((await get("/browse?view=map", { rsc: true })).body).includes("summer27"), "/browse?view=map (RSC): Summer 2027 is not a semester with listings");
     check(!(await get("/")).body.includes("Summer 2027"), "/: does not name Summer 2027");
     const share = await get(`/s/${shareSlug(hiddenId)}`);
     check(share.status === 200 && share.body.includes("$990"), `/s/<hidden>: share link still works (${share.status})`);
@@ -373,7 +373,7 @@ async function main(): Promise<number> {
       "/browse signed in: full listings, both of them (positive control)",
     );
     check(signedIn.body.includes(`${NOTICE_MARKER}-body`), "/browse signed in: carries the signed-in notice (positive control)");
-    for (const p of ["/browse", "/map", `/listing/${publicId}`]) {
+    for (const p of ["/browse", "/browse?view=map", `/listing/${publicId}`]) {
       await get(p, { cookie });
       await get(p, { cookie, rsc: true });
       noLeaks(`${p} signed out after signed in`, (await get(p)).body);
@@ -421,7 +421,7 @@ async function main(): Promise<number> {
     check(!anonContact.body.includes(SECRET.contactEmail), `fetchContactDetails signed out: no contact details (${anonContact.status})`);
 
     console.log("Community, then student, then signed out (no cache crosses over):");
-    for (const p of ["/browse", "/map"]) {
+    for (const p of ["/browse", "/browse?view=map"]) {
       await get(p, { cookie, rsc: true });
       noLeaks(`${p} (RSC) community after student`, (await get(p, { cookie: communityCookie, rsc: true })).body);
       noLeaks(`${p} (RSC) signed out after community`, (await get(p, { rsc: true })).body);

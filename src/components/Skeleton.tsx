@@ -21,7 +21,7 @@ function Status() {
   );
 }
 
-/** The filter bar and the List/Map switch above Browse and Map. */
+/** The filter bar and the List/Map switch above Browse, in either view. */
 function FilterBarBones() {
   return (
     <div className="flex flex-col gap-3">

@@ -63,7 +63,7 @@ export default async function SavedPage() {
                     Browse
                   </Link>{" "}
                   or the{" "}
-                  <Link href="/map" className="link">
+                  <Link href="/browse?view=map" className="link">
                     Map
                   </Link>{" "}
                   to keep it here.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
-import { filterSearchParams, parseListingQuery, withQuery } from "@/lib/listing-filters";
+import { BOARD_PATH, filterSearchParams, parseListingQuery, withQuery } from "@/lib/listing-filters";
 import { isCurrent } from "@/lib/nav";
 
 export interface NavItem {
@@ -13,8 +13,8 @@ export interface NavItem {
 }
 
 /**
- * The site's links, with Browse and Map carrying the current filters across
- * so switching view keeps what the person was looking at. Used by the
+ * The site's links. Browse is the list and the map both (its List/Map switch
+ * is on the page), and its link keeps the filters in the URL. Used by the
  * desktop bar (NavLinks) and the phone menu (MobileNav), so both agree.
  */
 export function useNavItems({
@@ -34,12 +34,11 @@ export function useNavItems({
 }): NavItem[] {
   const pathname = usePathname();
   const params = useSearchParams();
-  const onBoard = pathname === "/browse" || pathname === "/map";
+  const onBoard = pathname === BOARD_PATH;
   const carry = onBoard ? filterSearchParams(parseListingQuery(Object.fromEntries(params.entries()))) : new URLSearchParams();
   const item = (href: string, label: string): NavItem => ({ href, label, current: isCurrent(pathname, href) });
   return [
-    item(withQuery("/browse", carry), "Browse"),
-    item(withQuery("/map", carry), "Map"),
+    item(withQuery(BOARD_PATH, carry), "Browse"),
     ...(withSaved ? [item("/saved", "Saved")] : []),
     ...(canPost || hasListing ? [item("/post", hasListing ? "My Post" : "New Post")] : []),
     ...(withAccount ? [item("/account", "Account")] : []),

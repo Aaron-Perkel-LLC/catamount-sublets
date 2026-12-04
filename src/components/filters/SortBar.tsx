@@ -3,7 +3,9 @@
 import { ArrowDownUp } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useTransition } from "react";
+import type { BoardView } from "@/lib/listing-filters";
 import { LISTING_SORTS, LISTING_SORT_VALUES, type ListingSort } from "@/lib/options";
+import { ViewSwitch } from "./ViewSwitch";
 
 /** Changing the sort: a replace of the query, in a transition so the board stays up while it re-renders. */
 function useSortChange(): (value: string) => void {
@@ -48,24 +50,31 @@ export function SortIconSelect({ sort }: { sort: ListingSort }) {
 
 /**
  * "12 Spring 2027 sublets match these filters" with anything the page puts
- * beside it (Browse: the alerts button), and from 769 px the sort select. On a
- * phone the count and the alerts share one line and the sort is the icon
- * beside Filters, so the board starts two rows down instead of four.
+ * beside it (the alerts button), and from 769 px the sort select (the list
+ * only: a map has no order) and the List/Map switch, which stays in the same
+ * place in both views. On a phone the count and the alerts share one line and
+ * the sort is the icon beside Filters, so the board starts two rows down
+ * instead of four; on the phone's map the line is left out (the count is
+ * still the page's heading for a screen reader) so the map starts higher.
  */
-export function SortBar({ count, semesterName, filtered, sort, children }: { count: number; semesterName?: string; filtered: boolean; sort: ListingSort; children?: ReactNode }) {
+export function SortBar({ count, semesterName, filtered, sort, view, children }: { count: number; semesterName?: string; filtered: boolean; sort: ListingSort; view: BoardView; children?: ReactNode }) {
   const change = useSortChange();
   const heading = `${count} ${semesterName ? `${semesterName} ` : ""}sublet${count === 1 ? "" : "s"}${filtered ? ` match${count === 1 ? "es" : ""} these filters` : ""}`;
+  const map = view === "map";
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h1 className="min-w-0 text-lg font-bold md:text-xl">{heading}</h1>
-      <div className="flex shrink-0 items-center gap-3">
+    <div className={`flex items-center justify-between gap-3 ${map ? "max-md:contents" : ""}`}>
+      <h1 className={`min-w-0 text-lg font-bold md:text-xl ${map ? "max-md:sr-only" : ""}`}>{heading}</h1>
+      <div className={`flex shrink-0 items-center gap-3 ${map ? "max-md:hidden" : ""}`}>
         {children}
-        <label className="hidden items-center gap-2 text-sm md:flex">
-          <span className="text-ink-2">Sort</span>
-          <select className="field w-auto py-1.5" value={sort} onChange={(e) => change(e.target.value)}>
-            {options}
-          </select>
-        </label>
+        {!map && (
+          <label className="hidden items-center gap-2 text-sm md:flex">
+            <span className="text-ink-2">Sort</span>
+            <select className="field w-auto py-1.5" value={sort} onChange={(e) => change(e.target.value)}>
+              {options}
+            </select>
+          </label>
+        )}
+        <ViewSwitch view={view} className="hidden md:flex" />
       </div>
     </div>
   );

@@ -44,7 +44,6 @@ const { setListingVisibility } = await import("@/server/data/my-listing");
 const { leaks, SECRET } = await import("@/server/data/public-leak-fixture");
 const { shareSlug } = await import("@/lib/share");
 const browse = await import("./browse/page");
-const map = await import("./map/page");
 const listing = await import("./listing/[id]/page");
 const { default: sitemap } = await import("@/app/sitemap");
 const sharePage = await import("@/app/s/[slug]/page");
@@ -69,6 +68,8 @@ async function payload(node: unknown): Promise<unknown> {
 
 const text = async (node: unknown) => JSON.stringify(await payload(node));
 const noParams = () => Promise.resolve({});
+/** Browse's map view (`/map` redirects to it). */
+const mapParams = () => Promise.resolve({ view: "map" });
 const idParams = (id: number | string) => ({ params: Promise.resolve({ id: String(id) }) });
 
 let close: () => Promise<void>;
@@ -116,7 +117,14 @@ describe("signed out, nothing locates the place or reaches the poster", () => {
     expect(page).toContain('"audience":"public"');
     expect(page).toContain("2BR");
     expect(leaks(page)).toEqual([]);
-    expect(leaks(JSON.stringify(await browse.generateMetadata()))).toEqual([]);
+    expect(leaks(JSON.stringify(await browse.generateMetadata({ searchParams: noParams() })))).toEqual([]);
+  });
+
+  it("the map view has its own address for search engines", async () => {
+    expect(await browse.generateMetadata({ searchParams: noParams() })).toMatchObject({ alternates: { canonical: "/browse" } });
+    const meta = await browse.generateMetadata({ searchParams: mapParams() });
+    expect(meta).toMatchObject({ alternates: { canonical: "/browse?view=map" } });
+    expect(leaks(JSON.stringify(meta))).toEqual([]);
   });
 
   it("on Browse with a share link's ?id=", async () => {
@@ -125,7 +133,7 @@ describe("signed out, nothing locates the place or reaches the poster", () => {
   });
 
   it("on the Map", async () => {
-    const page = await text(await map.default({ searchParams: noParams() }));
+    const page = await text(await browse.default({ searchParams: mapParams() }));
     expect(page).toContain('"area":{');
     expect(leaks(page)).toEqual([]);
   });
@@ -206,7 +214,7 @@ describe("a listing kept to signed-in students", () => {
       expect(page).toContain(`"The 1 listing up is"," visible to ","${ACCESS.audience}"," only right now."`);
       expect(page).not.toContain("more listing");
       expect(page).not.toContain("No listings up right now.");
-      const mapPage = await text(await map.default({ searchParams: noParams() }));
+      const mapPage = await text(await browse.default({ searchParams: mapParams() }));
       expect(mapPage).not.toContain(`"id":${secretId},`);
       expect(mapPage).toContain(`"The 1 listing up is"," visible to ","${ACCESS.audience}"," only right now."`);
       expect(mapPage).not.toContain("more listing");
@@ -227,7 +235,7 @@ describe("a listing kept to signed-in students", () => {
     await setListingVisibility(h.db, l.id, admin, false);
     await setListingVisibility(h.db, secretId, admin, true);
     try {
-      for (const page of [await text(await browse.default({ searchParams: noParams() })), await text(await map.default({ searchParams: noParams() }))]) {
+      for (const page of [await text(await browse.default({ searchParams: noParams() })), await text(await browse.default({ searchParams: mapParams() }))]) {
         expect(page).toContain(`"1 more listing is visible to ${ACCESS.audience} only."`);
         expect(page).not.toContain("only right now.");
         expect(page).toContain('"price":650');
@@ -248,7 +256,7 @@ describe("a listing kept to signed-in students", () => {
 });
 
 describe("nothing on the board is cached across sessions", () => {
-  it.each(["browse/page.tsx", "map/page.tsx", "listing/[id]/page.tsx", "layout.tsx"])("%s has no static or cached render", (file) => {
+  it.each(["browse/page.tsx", "listing/[id]/page.tsx", "layout.tsx"])("%s has no static or cached render", (file) => {
     const src = readFileSync(path.join(process.cwd(), "src/app/(board)", file), "utf8");
     expect(src).not.toMatch(/export const (revalidate|dynamic|fetchCache)\b/);
     expect(src).not.toMatch(/unstable_cache|"use cache"|generateStaticParams/);
@@ -264,7 +272,7 @@ describe("signed in, nothing changed", () => {
     expect(page).toContain(`"address":"${SECRET.address}"`);
     expect(page).toContain(`"lat":${SECRET.lat}`);
     expect(page).not.toContain('"audience":"public"');
-    expect(await browse.generateMetadata()).toEqual({ title: `Browse · ${SITE.name}` });
+    expect(await browse.generateMetadata({ searchParams: noParams() })).toEqual({ title: `Browse · ${SITE.name}` });
   });
 });
 
@@ -292,7 +300,7 @@ describe("a community account sees only the public board", () => {
     // Saved searches and the relay are theirs; the relay carries only their own name and address.
     expect(page).toContain('"type":"SaveSearchButton"');
     expect(page).toContain('"relay":{"name":"Robin Lee","email":"robin@gmail.com"}');
-    const mapPage = await text(await map.default({ searchParams: noParams() }));
+    const mapPage = await text(await browse.default({ searchParams: mapParams() }));
     expect(mapPage).toContain('"area":{');
     expect(mapPage).not.toContain(`"lat":${SECRET.lat}`);
     expect(leaks(mapPage)).toEqual([]);
@@ -305,7 +313,7 @@ describe("a community account sees only the public board", () => {
   it("a listing kept to students is not on their board, and the note offers no sign-in", async () => {
     await setListingVisibility(h.db, secretId, admin, true);
     try {
-      for (const page of [await text(await browse.default({ searchParams: noParams() })), await text(await map.default({ searchParams: noParams() }))]) {
+      for (const page of [await text(await browse.default({ searchParams: noParams() })), await text(await browse.default({ searchParams: mapParams() }))]) {
         expect(page).not.toContain(`"id":${secretId},`);
         expect(page).toContain(`"The 1 listing up is"," visible to ","${ACCESS.audience}"," only right now."`);
         expect(page).not.toContain("/sign-in");

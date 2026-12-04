@@ -21,6 +21,12 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
+  // The map used to be its own page; it is Browse's map view now. Old links
+  // (shared, bookmarked, in sent email) keep working, filters and all: Next
+  // carries the query string across.
+  async redirects() {
+    return [{ source: "/map", destination: "/browse?view=map", permanent: true }];
+  },
   // The CSP is set per request in src/proxy.ts (it carries a nonce); the
   // static headers live here.
   async headers() {

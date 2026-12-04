@@ -17,7 +17,7 @@ import { photoOpFor, type PhotoOp, type PhotosResult } from "@/server/services/l
 import { type DigestOverview, type DigestRender, digestOverview, renderDigestFor, sendDigestTest, setDigestSwitch } from "@/server/services/digest";
 
 const revalidate = () => {
-  for (const p of ["/admin", "/browse", "/map", "/post", "/"]) revalidatePath(p);
+  for (const p of ["/admin", "/browse", "/post", "/"]) revalidatePath(p);
 };
 
 export async function adminAddSemester(input: { code: string; name: string }): Promise<admin.Result> {

@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useNavItems } from "./NavLinks";
 
-/** Browse and Map (carrying the filters, as for a signed-in person) and a Sign in that returns here. */
+/** Browse (carrying the filters, as for a signed-in person) and a Sign in that returns here. */
 export function PublicNav() {
-  const items = useNavItems({ isAdmin: false, hasListing: false }).filter((i) => i.label === "Browse" || i.label === "Map");
+  const items = useNavItems({ isAdmin: false, hasListing: false }).filter((i) => i.label === "Browse");
   const pathname = usePathname();
   const params = useSearchParams();
   const here = params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
