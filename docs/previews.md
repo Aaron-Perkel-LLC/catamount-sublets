@@ -53,47 +53,36 @@ hand behind a restore branch.
 - Preview URLs are public (Deployment Protection is off for Preview). A
   signed-out visitor to one sees what a signed-out visitor to the site sees.
 
-## One-time setup (Aaron; about ten minutes)
+## One-time setup (done 4 Dec 2026)
 
-Do these in order. Nothing here changes what Production serves, but step 3
-touches Production's database variables, so check them at the end (step 5).
+Recorded so it can be repeated or undone.
 
-1. **Vercel → the project → Settings → Environment Variables → Add.**
-   Name `PRODUCTION_DATABASE_HOST`, type Config, environment **Preview only**.
-   The value is the name of `main`'s compute in Neon (Branches → `main` →
-   Computes, `ep-…`); the full host from Production's `DATABASE_URL` works
-   too. Not a secret, but keep it out of the repo. (Done 4 Dec 2026.)
-2. **Neon Console → the project → Settings → Branches**: confirm `main` is the
-   **default** branch. Previews are always copied from the default branch.
-3. **Same page in Vercel**: write down the current Preview values of
-   `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (the `rehearsal` branch), then
-   delete those two **for Preview only**. Leave Production's alone. The
-   integration cannot set a variable that already exists.
-4. **Neon Console → Integrations → Vercel → Add → Install from Vercel
-   Marketplace → Install → Link Existing Neon Account → Continue.**
-   - Choose the Vercel team and give it access to this project only.
-   - In **Integrate Neon**: this Vercel project; this Neon project; Production
-     branch `main`; the same database and role Production uses today.
-   - Leave **Create a branch for your development environment** off.
-   - Turn **Automatically delete obsolete Neon branches** on.
-   - **Connect**, then **Done**.
-   - If it says "Failed to set environment variables", it is objecting to
-     Production's existing `DATABASE_URL` pair. Copy both values somewhere
-     safe first, delete them for Production, press Connect again, and go
-     straight to step 5. The running site keeps the values it was built with,
-     so nothing goes down in between.
-5. **Check Production's variables** in Vercel: `DATABASE_URL` and
-   `DATABASE_URL_UNPOOLED` must still point at `main`'s host (the one from
-   step 1), pooled and direct. If the integration changed the role or
-   password, that takes effect at the next production deploy, so confirm
-   before merging anything.
-6. **Push any commit to an open pull request.** In Neon a branch
-   `preview/<git-branch>` appears; the Vercel build log shows
-   `[build] Preview: applying pending migrations…`; the preview shows today's
-   production listings. Sign in with the admin address, then try another
-   account's address and find its code in the admin inbox.
-7. Afterwards, at leisure: delete the `rehearsal` branch and old `pre-…`
-   restore branches in Neon to free branch slots.
+1. **Vercel → Settings → Environment Variables**: `PRODUCTION_DATABASE_HOST`,
+   type Config, **Preview only**. The value is the name of `main`'s compute in
+   Neon (Branches → `main` → Computes, `ep-…`); the full host works too. Not a
+   secret, but keep it out of the repo.
+2. **Neon → Settings → Branches**: `main` is the default branch. Previews are
+   always copied from the default branch.
+3. **Vercel**: delete the hand-set `DATABASE_URL` and `DATABASE_URL_UNPOOLED`
+   for Preview **and** Production. The integration refuses to connect while
+   either exists ("Failed to set env vars"). The running site keeps the
+   values it was built with, so nothing goes down; do not deploy Production
+   between this step and the next.
+4. **vercel.com/marketplace/neon → Install → Link Existing Neon Account →
+   Continue.** Team, **Specific Projects**, this project, **Connect Account**
+   (opens a Neon popup). In the popup: this Neon project, Production branch
+   `main`, the app's database and role, **Create a branch for your
+   development environment** off, **Automatically delete obsolete Neon
+   branches** on, **Connect**.
+5. **Vercel**: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` now exist for
+   Production, written by the integration, pointing at `main`. Preview has no
+   database variables of its own: each preview deployment is given its
+   branch's at deploy time.
+6. Push to an open pull request. In Neon a branch `preview/<git-branch>`
+   appears, and the Vercel build log shows
+   `[build] Preview: applying pending migrations…`.
 
-To undo: remove the integration in Neon, and put the two Preview values from
-step 3 back.
+To undo: remove the integration in Neon and Vercel, then set `DATABASE_URL`
+and `DATABASE_URL_UNPOOLED` by hand again: Production's from `main`'s
+connection strings in Neon (pooled and direct), Preview's from whichever
+branch previews should share.
