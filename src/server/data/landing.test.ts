@@ -2,7 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/db";
 import * as s from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
-import { landingBoard } from "./landing";
+import { landingCountKey, landingSearchQuery } from "@/lib/landing-search";
+import { landingBoard, landingSearchCounts } from "./landing";
+import { publicBoardListings } from "./public-listings";
+import { boardListings } from "./listings";
 import { setListingVisibility } from "./my-listing";
 import { setListingSemesters } from "./semesters";
 
@@ -45,5 +48,32 @@ describe("landingBoard", () => {
     expect(board.count).toBe(3); // a, b and the signed-in-only one; not the one with no photo
     expect(board.thumbs).toEqual(["b-first", "a-first"]);
     expect(board.semesters).toBe("Spring 2027");
+  });
+});
+
+/**
+ * The front page's search counts: each is what Browse shows for the same
+ * choice and audience, so a zero here is an empty Browse and nothing else is.
+ * Every listing above is $800 a room for Spring 2027.
+ */
+describe("landingSearchCounts", () => {
+  it("counts each semester and cap choice as Browse would, per audience", async () => {
+    const pub = await landingSearchCounts(db, "public", ["spring27", "fall27"]);
+    const full = await landingSearchCounts(db, "full", ["spring27", "fall27"]);
+    expect(pub[landingCountKey("", "")]).toBe(2);
+    expect(full[landingCountKey("", "")]).toBe(3);
+    expect(pub[landingCountKey("spring27", "900")]).toBe(2);
+    expect(full[landingCountKey("spring27", "900")]).toBe(3);
+    expect(pub[landingCountKey("", "700")]).toBe(0);
+    expect(pub[landingCountKey("fall27", "")]).toBe(0);
+    expect(full[landingCountKey("fall27", "1300")]).toBe(0);
+    for (const [key, n] of Object.entries(pub)) {
+      const [semester, cap] = key.split("|");
+      expect((await publicBoardListings(db, landingSearchQuery(semester, cap))).listings.length, key).toBe(n);
+    }
+    for (const [key, n] of Object.entries(full)) {
+      const [semester, cap] = key.split("|");
+      expect((await boardListings(db, landingSearchQuery(semester, cap), { viewerId: null })).length, key).toBe(n);
+    }
   });
 });
