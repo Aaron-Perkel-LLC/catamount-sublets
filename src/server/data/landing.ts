@@ -32,7 +32,8 @@ export async function landingBoard(db: DbOrTx): Promise<LandingBoard> {
       .from(listings)
       .where(audienceWhere("public"))
       .orderBy(desc(listings.id))
-      .limit(12),
+      // More than the front page's twelve tiles, because a listing with no photo has no cover.
+      .limit(16),
     // The semesters of the signed-out board: everyone sees this page, and a semester only signed-in-only listings run for stays unnamed.
     boardSemesters(db, "public"),
   ]);

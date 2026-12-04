@@ -6,11 +6,11 @@ import { easternDate, easternYear } from "@/lib/dates";
 import { holidaySeason } from "@/lib/season";
 import { latestMarker } from "@/lib/whats-new";
 import { HolidaySnowbank } from "./holiday/HolidaySnowbank";
-import { PrivacyLink, WhatsNewLink } from "./WhatsNew";
+import { AboutLink, PrivacyLink, WhatsNewLink } from "./WhatsNew";
 
 /**
  * The footer on the front page and every signed-in page, in two lines: the
- * copyright with the contact, privacy and What's new links, then the disclaimer. What is
+ * copyright with the about, contact, privacy and What's new links, then the disclaimer. What is
  * counted and who sees it is on the privacy page. In the holiday season a
  * snowbank sits on top of it and the footer is the white field under it.
  */
@@ -36,11 +36,21 @@ export function SiteFooter() {
               ·
             </span>
             <span className="whitespace-nowrap">
+              {/* These three carry the current page as ?from= (they read the URL), so the page they open links back here. */}
+              <Suspense
+                fallback={
+                  <Link href="/about" className={link}>
+                    About
+                  </Link>
+                }
+              >
+                <AboutLink className={link} />
+              </Suspense>{" "}
+              ·{" "}
               <a href={`mailto:${SITE.supportEmail}`} className={link}>
                 Contact
               </a>{" "}
               ·{" "}
-              {/* Both carry the current page as ?from= (they read the URL), so the page they open links back here. */}
               <Suspense
                 fallback={
                   <Link href="/privacy" className={link}>
