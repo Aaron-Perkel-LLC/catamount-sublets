@@ -39,11 +39,11 @@ hand behind a restore branch.
   makes a new one).
 - **Use git pushes.** A CLI deploy (`vercel deploy --target=preview`) may get
   no branch from the integration, and then its build fails on purpose.
-- **Neon's Free plan allows 10 branches per project**, counting `main`,
-  `dev`, `rehearsal` and every `pre-…` restore branch. When the limit is
-  reached the next preview gets no branch and its build fails. Delete restore
-  branches once they are no longer needed, and `rehearsal` once this is
-  working.
+- **Neon limits branches per project by plan** (the project is on Launch).
+  `main`, `dev`, `rehearsal` and every `pre-…` restore branch count. If the
+  limit is reached the next preview gets no branch and its build fails.
+  Delete restore branches once they are no longer needed, and `rehearsal`
+  once this is working.
 - **A migration that is merged must still be applied to `main` by hand**
   before or with the merge, as before. Previews made after that start from
   the migrated copy.
@@ -59,10 +59,10 @@ Do these in order. Nothing here changes what Production serves, but step 3
 touches Production's database variables, so check them at the end (step 5).
 
 1. **Vercel → the project → Settings → Environment Variables → Add.**
-   Name `PRODUCTION_DATABASE_HOST`, environment **Preview only**. The value is
-   the host from Production's `DATABASE_URL`: the part between `@` and the
-   next `/`, like `ep-something-12345678-pooler.us-east-1.aws.neon.tech`
-   (with or without `-pooler`). Not a secret, but keep it out of the repo.
+   Name `PRODUCTION_DATABASE_HOST`, type Config, environment **Preview only**.
+   The value is the name of `main`'s compute in Neon (Branches → `main` →
+   Computes, `ep-…`); the full host from Production's `DATABASE_URL` works
+   too. Not a secret, but keep it out of the repo. (Done 4 Dec 2026.)
 2. **Neon Console → the project → Settings → Branches**: confirm `main` is the
    **default** branch. Previews are always copied from the default branch.
 3. **Same page in Vercel**: write down the current Preview values of
