@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ACCESS, PUBLIC_AREA, SITE } from "@/config/site";
 import { getDb } from "@/db";
-import { landingBoard, type LandingBoard } from "@/server/data/landing";
+import { landingBoard, landingSearchCounts, type LandingBoard } from "@/server/data/landing";
 import { holidaySeason } from "@/lib/season";
 import { log } from "@/server/log";
+import { viewerCampus } from "@/server/campus";
+import { getViewer, viewerAudience } from "@/server/viewer";
 import { HolidayLights } from "@/components/holiday/HolidayLights";
 import { HolidaySnow } from "@/components/holiday/HolidaySnow";
+import { SearchForm } from "@/components/landing/SearchForm";
 import { Mark } from "@/components/Mark";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -36,18 +39,27 @@ const WEBSITE_JSON_LD = JSON.stringify({
 }).replace(/</g, "\\u003c");
 
 /**
- * The front page: the pitch, a board of what is up right now, and the two
- * sides of a sublet. It must render through a database outage, so the board
+ * The front page: the pitch, a door for each side of a sublet (a search for
+ * people looking, a post button for students leaving), and a board of what
+ * is up right now. It must render through a database outage, so the board
  * is best-effort.
  */
 export default async function LandingPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const { deleted } = await searchParams;
-  let board: LandingBoard = { thumbs: [], count: 0, semesters: "" };
+  const viewer = await getViewer();
+  let board: LandingBoard = { thumbs: [], count: 0, semesters: "", semesterChoices: [] };
+  // What each search choice would find on Browse for this viewer; null (no counts, the button stays on) if the board can't be read.
+  let counts: Record<string, number> | null = null;
   try {
-    board = await landingBoard(await getDb());
+    const db = await getDb();
+    board = await landingBoard(db);
+    counts = await landingSearchCounts(db, viewerAudience(viewer), board.semesterChoices.map((s) => s.code));
   } catch (error) {
     log.error("landing.board_failed", error);
   }
+
+  // The search starts on the campus Browse would measure from for this visitor.
+  const campus = await viewerCampus(viewer, undefined);
 
   // Rendered per request (it reads searchParams), so this is today, Eastern.
   const holiday = holidaySeason();
@@ -74,66 +86,47 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             Your account and listing are gone. Thanks for using the site.
           </p>
         )}
-        <section className="grid items-center gap-10 pt-6 md:grid-cols-[1.1fr_1fr]">
+        {/* Side by side, the board is as tall as the doors beside it (the row stretches both columns), so no corner of the page is empty. */}
+        <section className="grid gap-8 pt-4 md:grid-cols-2 md:gap-10 md:pt-6">
           <div className="flex flex-col gap-5">
-            <h1 className="text-4xl leading-tight font-bold text-ink sm:text-5xl">Sublets near campus, in one place.</h1>
-            <p className="text-lg text-ink-2">
-              Students post the place they&apos;re leaving for a semester; anyone looking for one browses by price, semester and
-              distance from campus, then gets in touch. No fees, no ads, no brokers.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link href="/browse" className="btn-primary px-5 py-3">
-                Browse sublets
-              </Link>
-              <Link href="/sign-in?next=%2Fpost" className="btn-secondary px-5 py-3">
-                Post yours
-              </Link>
-            </div>
-            <p className="text-sm text-ink-3">
-              Browse without signing in. To see addresses and get in touch, sign in with a code sent to your school email. No password,
-              nothing to install.
-            </p>
-            {/* Right under the sign-in line, so nobody without a school address scrolls past the board to find out. */}
-            <div className="rounded-xl border border-notice-line bg-notice-tint px-4 py-3 text-sm text-ink-2">
-              <p>
-                <strong className="text-ink">Posting is for {ACCESS.audience}.</strong> Anyone can browse; sign in with any email to save
-                searches and message posters. Want {SITE.name} at your school?
-              </p>
-              <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-                <Link href="/request?kind=school" className="link">
-                  Request your school →
-                </Link>
-                <Link href="/request?kind=access" className="link">
-                  Post without a school email →
+            <div className="flex flex-col gap-3">
+              <h1 className="text-4xl leading-tight font-bold text-ink sm:text-5xl">Sublets near campus, in one place.</h1>
+              <p className="text-lg text-ink-2">
+                No fees, no ads, no brokers.{" "}
+                <Link href="/about" className="link whitespace-nowrap">
+                  Who it&apos;s for →
                 </Link>
               </p>
             </div>
-          </div>
-          <Board board={board} />
-        </section>
 
-        <section className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-paper p-6">
-            <h2 className="text-xl font-bold">Looking for a place</h2>
-            <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-ink-2">
-              <li>
-                Every listing has the same facts: rent, semester, bedrooms, bathrooms, roommates, utilities, amenities, and how far it
-                is from campus.
-              </li>
-              <li>Filter and sort by what matters to you, or see everything on a map.</li>
-              <li>Every poster signed in with a verified student email. Students email or call them straight from the listing; anyone else messages them through us.</li>
-            </ul>
+            {/* The two kinds of visitor each get a door that says what they can do, so nobody has to read a paragraph to find out. */}
+            <div className="flex flex-col gap-3 rounded-2xl border-2 border-lake bg-paper p-5">
+              <h2 className="text-xl font-bold">Looking for a place</h2>
+              <p className="text-ink-2">Open to everyone. Message posters by signing in with any email.</p>
+              <SearchForm semesters={board.semesterChoices} campus={campus} counts={counts} />
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-5">
+              <h2 className="text-xl font-bold">Leaving for a semester</h2>
+              <p className="text-ink-2">
+                Posting is open for {ACCESS.audience}.{" "}
+                <Link href="/request?kind=access" className="link">
+                  No school email? Ask
+                </Link>
+              </p>
+              <Link href="/sign-in?next=%2Fpost" className="btn-secondary py-3">
+                Post your place
+              </Link>
+            </div>
           </div>
-          <div className="rounded-2xl border border-line bg-paper p-6">
-            <h2 className="text-xl font-bold">Leaving for a semester</h2>
-            <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-ink-2">
-              <li>One form, a few photos, and your place is on the board for the semesters you pick.</li>
-              <li>Share it to a story or a group chat with a link that shows the price and distance, never your address.</li>
-              <li>
-                Pause it, mark it taken, or take it down whenever you like. You see how many people looked and got in touch, never
-                who.
-              </li>
-            </ul>
+
+          <div className="flex flex-col gap-3">
+            <Board board={board} />
+            <p className="text-center text-sm text-ink-3">
+              <Link href="/request?kind=school" className="link">
+                Want {SITE.name} at your school? →
+              </Link>
+            </p>
           </div>
         </section>
       </main>
@@ -145,13 +138,13 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 
 /**
  * The board: a grid of current covers (from listings shown to signed-out
- * visitors only) with the live count. With too few covers for a grid, the
+ * visitors only) with the live count, filling its column beside the doors. With too few covers for a grid, the
  * count and the sign-in line instead; a quiet card when the board is empty.
  */
 function Board({ board }: { board: LandingBoard }) {
   if (board.count > 0 && board.thumbs.length < PUBLIC_AREA.landingMinThumbs) {
     return (
-      <div className="flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-2xl bg-lake p-6 text-center text-paper shadow-lg">
+      <div className="flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-2xl bg-lake p-6 text-center text-paper shadow-lg md:aspect-auto md:flex-1">
         <p className="text-4xl font-bold">{board.count}</p>
         <p className="text-lg">
           listing{board.count === 1 ? "" : "s"} up now{board.semesters ? ` · ${board.semesters}` : ""}
@@ -162,17 +155,27 @@ function Board({ board }: { board: LandingBoard }) {
       </div>
     );
   }
+  // Stacked (a phone) the covers are three across in whole rows of squares; side by side they are two across and share the column's height.
+  const shown = board.thumbs.slice(0, 12);
+  const stacked = shown.length - (shown.length % 3);
+  const beside = shown.length - (shown.length % 2);
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-lake p-4 shadow-lg">
-      {board.thumbs.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2">
-          {board.thumbs.slice(0, 9).map((t, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={t} alt="" className="aspect-square w-full rounded-lg object-cover" loading={i < 3 ? "eager" : "lazy"} />
+    <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl bg-lake p-3 shadow-lg md:min-h-[32rem]">
+      {shown.length > 0 ? (
+        <div className="grid flex-1 grid-cols-3 gap-2 md:auto-rows-fr md:grid-cols-2">
+          {shown.map((t, i) => (
+            // The tile sets the size and the photo fills it, so a photo's own shape never stretches the column.
+            <div
+              key={i}
+              className={`relative aspect-square overflow-hidden rounded-lg md:aspect-auto ${i >= stacked ? "hidden" : ""} ${i >= beside ? "md:hidden" : "md:block"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={t} alt="" className="absolute inset-0 h-full w-full object-cover" loading={i < 3 ? "eager" : "lazy"} />
+            </div>
           ))}
         </div>
       ) : (
-        <div className="flex aspect-[4/3] items-center justify-center text-paper/80">Nothing on the board yet.</div>
+        <div className="flex aspect-[4/3] flex-1 items-center justify-center text-paper/80">Nothing on the board yet.</div>
       )}
       <div className="absolute bottom-4 left-4 rounded-full bg-maple px-3 py-1 text-sm font-bold text-paper shadow">
         {board.count} listing{board.count === 1 ? "" : "s"} up now{board.semesters ? ` · ${board.semesters}` : ""}

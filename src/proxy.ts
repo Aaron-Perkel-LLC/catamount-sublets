@@ -24,7 +24,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *    that the pages read the session, so they are dynamic; public-pages.test.ts
  *    and check:public-leaks hold both.)
  */
-const PROTECTED = ["/post", "/account", "/admin", "/welcome"];
+const PROTECTED = ["/post", "/account", "/saved", "/admin", "/welcome"];
 const BOARD = ["/browse", "/map", "/listing"];
 const under = (pathname: string, roots: readonly string[]) => roots.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 const COOKIE_NAMES = ["__Secure-catamount.session_token", "catamount.session_token"];

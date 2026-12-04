@@ -8,6 +8,7 @@ import { type BoardListing, headingOf, isPublicListing } from "./board-listing";
 import { preloadPhoto } from "./Gallery";
 import { useCampus } from "./campus-context";
 import { useListingView } from "./listing-view";
+import { SaveButton } from "./saved";
 
 /**
  * One listing on the board. The whole card is the button that opens the view;
@@ -66,6 +67,8 @@ export function ListingCard({ listing, source }: { listing: BoardListing; source
           {listing.priceNegotiable && <span className="text-xs font-normal">or best offer</span>}
         </span>
         <span className="absolute right-2 top-2 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-paper">{listing.semesterLabel}</span>
+        {/* Not on your own listing: there is nothing to come back to. */}
+        {(isPublicListing(listing) || !listing.isMine) && <SaveButton listingId={listing.id} variant="card" />}
       </div>
       <div className="flex flex-col gap-1.5 p-3">
         <h3 className="truncate font-bold text-ink">{heading}</h3>

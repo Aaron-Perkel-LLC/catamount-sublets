@@ -87,6 +87,13 @@ function PostingIsForStudents() {
         Listings come from {ACCESS.audience} only, so everyone browsing knows each one comes from a verified student. With your account you can still
         browse, save searches for weekly alerts, and message posters about their listings.
       </p>
+      <p className="text-ink-2">
+        Not a student but have a place to sublet, like a recent grad?{" "}
+        <Link href="/request?kind=access" className="link">
+          Ask to post
+        </Link>{" "}
+        and a person will read it.
+      </p>
       <p>
         <Link href="/browse" className="btn-primary inline-block px-3 py-2">
           Browse sublets

@@ -2,19 +2,25 @@
 
 import { type ReactNode, useId } from "react";
 
+/** A value held inside the slider's range, so one from a URL (a shared link, the front page's search) can't draw outside the track. */
+const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), Math.max(min, max));
+
 /**
  * Two native range inputs laid over one track. Native, so it works with a
  * keyboard and a screen reader for free; `onCommit` fires on release (or a
  * keyboard step), not on every pixel, which is when a filter should apply.
- * When both handles sit at the ends the range means "any".
+ * When both handles sit at the ends the range means "any". `low` and `high`
+ * may lie outside min..max (the URL can say anything): the handles and the
+ * fill stop at the ends, and a bound at or past its end reads as open
+ * ("Up to $900", "$600 and up").
  */
 export function DualRange({
   label,
   min,
   max,
   step,
-  low,
-  high,
+  low: rawLow,
+  high: rawHigh,
   format,
   anyLabel,
   onChange,
@@ -32,8 +38,11 @@ export function DualRange({
   onCommit: () => void;
 }) {
   const id = useId();
+  const low = clamp(rawLow, min, max);
+  const high = clamp(rawHigh, low, max);
   const isAny = low <= min && high >= max;
   const pct = (n: number) => ((n - min) / Math.max(1, max - min)) * 100;
+  const text = isAny ? anyLabel : low <= min ? `Up to ${format(high)}` : high >= max ? `${format(low)} and up` : `${format(low)} – ${format(high)}`;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between text-sm">
@@ -41,7 +50,7 @@ export function DualRange({
           {label}
         </span>
         <span className="text-ink-2" aria-hidden>
-          {isAny ? anyLabel : `${format(low)} – ${format(high)}`}
+          {text}
         </span>
       </div>
       <div className="relative h-6">
@@ -86,7 +95,7 @@ export function SingleRange({
   min,
   max,
   step,
-  value,
+  value: rawValue,
   format,
   anyLabel,
   onChange,
@@ -105,6 +114,7 @@ export function SingleRange({
   onChange: (value: number) => void;
   onCommit: () => void;
 }) {
+  const value = clamp(rawValue, min, max);
   const isAny = value >= max;
   const pct = ((value - min) / Math.max(1e-9, max - min)) * 100;
   return (

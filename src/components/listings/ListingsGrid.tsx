@@ -8,6 +8,7 @@ import { track } from "@/lib/track";
 import type { BoardListing } from "./board-listing";
 import { ListingCard } from "./ListingCard";
 import { useListingView } from "./listing-view";
+import { useSaved } from "./saved";
 
 /**
  * The board. `openId` is a deep link (a share link coming back from
@@ -22,6 +23,7 @@ export function ListingsGrid({
   filtered,
   signedOut = false,
   community = false,
+  saveOpened = false,
   emptyState,
 }: {
   listings: BoardListing[];
@@ -33,10 +35,13 @@ export function ListingsGrid({
   signedOut?: boolean;
   /** The public board for a community account: the same rules, and no sign-in suggestion. */
   community?: boolean;
+  /** Save the deep-linked listing as it opens: the heart's sign-in prompt sends people back with `&save=1`. */
+  saveOpened?: boolean;
   /** Shown instead of the usual empty board when there are no listings (signed out with every listing behind sign-in). */
   emptyState?: ReactNode;
 }) {
   const { open } = useListingView();
+  const saved = useSaved();
   const opened = useRef<number | null>(null);
 
   useEffect(() => {
@@ -49,9 +54,13 @@ export function ListingsGrid({
     const url = new URL(window.location.href);
     url.searchParams.delete("id");
     url.searchParams.delete("via");
-    history.replaceState(history.state, "", url);
+    url.searchParams.delete("save");
+    // A null state, not history.state: Next only takes the new address into its router when the state isn't its
+    // own, and otherwise puts `?id=` (and `&save=1`) back in the bar on the next Server Action.
+    history.replaceState(null, "", url);
     open(target, openSource ?? "deeplink");
-  }, [openId, openSource, listings, open]);
+    if (saveOpened && !("isMine" in target && target.isMine)) saved?.save(openId);
+  }, [openId, openSource, listings, open, saveOpened, saved]);
 
   const missing = openId !== undefined && !listings.some((l) => l.id === openId);
 

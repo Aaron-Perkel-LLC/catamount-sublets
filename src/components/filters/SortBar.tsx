@@ -54,7 +54,7 @@ export function SortIconSelect({ sort }: { sort: ListingSort }) {
  */
 export function SortBar({ count, semesterName, filtered, sort, children }: { count: number; semesterName?: string; filtered: boolean; sort: ListingSort; children?: ReactNode }) {
   const change = useSortChange();
-  const heading = `${count} ${semesterName ? `${semesterName} ` : ""}sublet${count === 1 ? "" : "s"}${filtered ? " match these filters" : ""}`;
+  const heading = `${count} ${semesterName ? `${semesterName} ` : ""}sublet${count === 1 ? "" : "s"}${filtered ? ` match${count === 1 ? "es" : ""} these filters` : ""}`;
   return (
     <div className="flex items-center justify-between gap-3">
       <h1 className="min-w-0 text-lg font-bold md:text-xl">{heading}</h1>

@@ -30,6 +30,15 @@ function useBackTo(href: string): string {
   return withFrom(href, pathname, params.toString());
 }
 
+/** The footer's About link. */
+export function AboutLink({ className }: { className: string }) {
+  return (
+    <Link href={useBackTo("/about")} className={className}>
+      About
+    </Link>
+  );
+}
+
 /** The footer's Privacy link. */
 export function PrivacyLink({ className }: { className: string }) {
   return (

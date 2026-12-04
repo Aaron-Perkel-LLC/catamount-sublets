@@ -19,6 +19,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-04",
+    title: "Save the places you like",
+    body: "Every listing now has a heart. Press it to keep the listing on your Saved page, so you can compare places and come back to them from any device. Only you see your list, and it works with any account.",
+    link: { href: "/saved", label: "Saved" },
+  },
+  {
+    date: "2026-12-04",
+    title: "An About page",
+    body: "A new page says who the site is for (anyone can browse, any email can sign in to message posters, and students post) and how it got here. It's linked at the bottom of every page.",
+    link: { href: "/about", label: "About" },
+  },
+  {
+    date: "2026-12-04",
+    title: "A simpler front page",
+    body: "The front page now has one box for finding a place, with a quick search by semester, rent and campus, and one for posting yours. The search button counts the sublets that match as you choose.",
+  },
+  {
     date: "2026-12-03",
     title: "Distance from your campus",
     body: `Distances on Browse and Map can now be measured from ${CAMPUSES.map((c) => c.name).join(" or ")}: pick one beside the distance slider. It starts on your own school, remembers your choice, and saved searches and alerts keep the campus they were saved with.`,

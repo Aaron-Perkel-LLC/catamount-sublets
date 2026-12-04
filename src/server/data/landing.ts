@@ -1,9 +1,11 @@
-import { asc, count, desc, inArray } from "drizzle-orm";
+import { asc, count, desc, inArray, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/db";
 import { listingPhotos, listings } from "@/db/schema";
+import { landingCountKey, landingSearchQuery, MAX_RENT_CHOICES } from "@/lib/landing-search";
 import { semesterLabel } from "@/lib/semesters";
+import { listingFilterWhere } from "./listings";
 import { boardSemesters } from "./semesters";
-import { audienceWhere, publicListingWhere } from "./visibility";
+import { type Audience, audienceWhere, publicListingWhere } from "./visibility";
 
 export interface LandingBoard {
   /** Cover thumbnails of the newest listings on the signed-out board (a listing kept to signed-in students never shows here). */
@@ -11,6 +13,8 @@ export interface LandingBoard {
   count: number;
   /** "Spring 2027" / "Spring & Summer 2027" / "" */
   semesters: string;
+  /** The same semesters as codes and names, for the front page's semester picker. */
+  semesterChoices: { code: string; name: string }[];
 }
 
 /**
@@ -28,7 +32,8 @@ export async function landingBoard(db: DbOrTx): Promise<LandingBoard> {
       .from(listings)
       .where(audienceWhere("public"))
       .orderBy(desc(listings.id))
-      .limit(12),
+      // More than the front page's twelve tiles, because a listing with no photo has no cover.
+      .limit(16),
     // The semesters of the signed-out board: everyone sees this page, and a semester only signed-in-only listings run for stays unnamed.
     boardSemesters(db, "public"),
   ]);
@@ -43,5 +48,21 @@ export async function landingBoard(db: DbOrTx): Promise<LandingBoard> {
     : [];
   const thumbOf = new Map(covers.map((c) => [c.listingId, c.thumb]));
   const thumbs = ids.map((id) => thumbOf.get(id)).filter((t): t is string => Boolean(t));
-  return { thumbs, count: n, semesters: semesterLabel(sems.map((s) => s.name)) };
+  return { thumbs, count: n, semesters: semesterLabel(sems.map((s) => s.name)), semesterChoices: sems };
+}
+
+/**
+ * How many listings each choice in the front page's search would open on
+ * Browse, keyed by landingCountKey(semester, cap) with "" for "any", so the
+ * form can show the number and switch itself off at zero. Each count is
+ * Browse's own filter (listingFilterWhere) for the viewer's audience, all in
+ * one query. Counts only, so it is safe for any viewer.
+ */
+export async function landingSearchCounts(db: DbOrTx, audience: Audience, semesterCodes: string[]): Promise<Record<string, number>> {
+  const choices = ["", ...semesterCodes].flatMap((semester) => ["", ...MAX_RENT_CHOICES.map(String)].map((cap) => ({ semester, cap })));
+  const columns = Object.fromEntries(
+    choices.map(({ semester, cap }, i) => [`c${i}`, sql<number>`(count(*) filter (where ${listingFilterWhere(landingSearchQuery(semester, cap), audience)}))::int`]),
+  );
+  const [row] = await db.select(columns).from(listings);
+  return Object.fromEntries(choices.map(({ semester, cap }, i) => [landingCountKey(semester, cap), row?.[`c${i}`] ?? 0]));
 }
