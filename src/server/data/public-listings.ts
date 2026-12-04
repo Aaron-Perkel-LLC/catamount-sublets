@@ -1,4 +1,4 @@
-import { and, count, eq, gt, lte, ne, not, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, lte, ne, not, type SQL, sql } from "drizzle-orm";
 import { PUBLIC_AREA } from "@/config/site";
 import type { DbOrTx } from "@/db";
 import { listings } from "@/db/schema";
@@ -7,7 +7,7 @@ import { easternDate, postedAgo } from "@/lib/dates";
 import { type CampusKey, DEFAULT_CAMPUS } from "@/lib/campus";
 import { milesFrom } from "@/lib/distance";
 import type { Area } from "@/lib/geo-fuzz";
-import { campusOf, filterCount, type ListingQuery } from "@/lib/listing-filters";
+import { campusOf, filterCount, type ListingQuery, parseListingQuery } from "@/lib/listing-filters";
 import { neighborhoodAt } from "@/lib/neighborhood";
 import { type PriceBasis, sizeSummary, UTILITY_KINDS, type UtilityKind, type UtilityPayer } from "@/lib/options";
 import { publicTitle } from "@/lib/public-title";
@@ -183,6 +183,17 @@ async function publicBoardRows(db: DbOrTx, q: ListingQuery, narrow?: SQL): Promi
 
 export async function publicBoardListings(db: DbOrTx, q: ListingQuery): Promise<PublicBrowseResult> {
   return { listings: await project(db, await publicBoardRows(db, q), campusOf(q)), filterCount: filterCount({ ...q, openTo: undefined }) };
+}
+
+/**
+ * The public listings among these ids (a community account's Saved page): the
+ * board's own query narrowed, so an id that is not on the public board is
+ * simply not there.
+ */
+export async function publicListingsByIds(db: DbOrTx, ids: number[], campus: CampusKey = DEFAULT_CAMPUS): Promise<PublicListing[]> {
+  if (ids.length === 0) return [];
+  const q = { ...parseListingQuery({}), campus };
+  return project(db, await publicBoardRows(db, q, inArray(listings.id, ids)), campus);
 }
 
 /**

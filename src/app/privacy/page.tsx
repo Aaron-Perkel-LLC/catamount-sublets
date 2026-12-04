@@ -7,7 +7,7 @@ import { SITE_TIME_ZONE } from "@/lib/dates";
 export const metadata: Metadata = { title: `Privacy · ${SITE.name}`, alternates: { canonical: "/privacy" } };
 
 /** Bump whenever this page changes what it says. */
-const LAST_UPDATED = "2026-12-03";
+const LAST_UPDATED = "2026-12-04";
 
 /** What the site keeps, who sees it, and how to get rid of it. Plain words, no legalese. */
 export default async function PrivacyPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
@@ -83,6 +83,11 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
           If you save a search and turn on the weekly email: the search&apos;s filters and name, whether the email is on, and for each week how
           many listings it held and whether it went (not which listings). All of it is kept with your account and deleted with it. Turn the
           email off from your account page or with the unsubscribe link in any of them.
+        </p>
+        <p>
+          If you save a listing with the heart: which listings you saved and when, so they are on your Saved page. Only you see that list; the
+          poster isn&apos;t told who saved their listing. It is kept with your account and deleted with it, and a save goes when you remove it
+          or the listing is deleted.
         </p>
         <p>
           If you say whether you found a subletter (when you delete your listing, or from an email asking before your semester ends): that

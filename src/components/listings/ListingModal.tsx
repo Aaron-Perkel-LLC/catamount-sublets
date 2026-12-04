@@ -15,6 +15,7 @@ import { UtilitiesAndAmenities } from "./facts";
 import { Gallery } from "./Gallery";
 import { PriceTag } from "./PriceTag";
 import type { Viewer } from "./listing-view";
+import { SaveButton } from "./saved";
 
 function prefersAppleMaps(): boolean {
   return typeof navigator !== "undefined" && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
@@ -169,6 +170,7 @@ export function ListingModal({
                         <Phone className="h-4 w-4" aria-hidden /> Call
                       </button>
                     )}
+                    {canContact && <SaveButton listingId={listing.id} variant="button" />}
                     <button type="button" className="btn-secondary hidden gap-2 px-3 py-2 text-sm sm:inline-flex" onClick={share}>
                       <Share2 className="h-4 w-4" aria-hidden /> Share
                     </button>

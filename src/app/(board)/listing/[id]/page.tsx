@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Gallery } from "@/components/listings/Gallery";
 import { PublicListingDetails } from "@/components/listings/PublicListingDetails";
+import { SavedProvider } from "@/components/listings/saved";
 import { ViewBeacon } from "@/components/listings/ViewBeacon";
 import { SITE } from "@/config/site";
 import { getDb } from "@/db";
@@ -78,7 +79,10 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
       <div className="overflow-hidden rounded-xl border border-line bg-paper">
         <Gallery photos={l.photos} alt={`Photo of ${l.title}`} />
         <div className="p-4 sm:p-6">
-          <PublicListingDetails listing={l} headingLevel="h1" />
+          {/* Signed out, so the heart asks for a sign-in and Browse saves the listing on the way back. */}
+          <SavedProvider ids={null}>
+            <PublicListingDetails listing={l} headingLevel="h1" />
+          </SavedProvider>
         </div>
       </div>
       <ViewBeacon listingId={l.id} />

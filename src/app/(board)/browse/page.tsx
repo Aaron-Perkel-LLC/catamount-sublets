@@ -8,6 +8,7 @@ import { SortBar, SortIconSelect } from "@/components/filters/SortBar";
 import { ListingsGrid } from "@/components/listings/ListingsGrid";
 import { CampusProvider } from "@/components/listings/campus-context";
 import { ListingViewProvider } from "@/components/listings/listing-view";
+import { SavedProvider } from "@/components/listings/saved";
 import { canonicalFilterQuery, defaultSearchName, filterSearchParams, parseListingQuery, type SearchParams, withQuery } from "@/lib/listing-filters";
 import type { SessionUser } from "@/server/auth";
 import { anyListingExists, browseListings, filterBounds } from "@/server/data/listings";
@@ -15,6 +16,7 @@ import { getNames } from "@/server/data/names";
 import { publicBoardCount, publicBoardListings, signedInOnlyCount } from "@/server/data/public-listings";
 import { boardSemesters, emptyActiveSemesters } from "@/server/data/semesters";
 import { digestSubscriptionFor, savedSearchesFor } from "@/server/data/digest";
+import { savedListingIds } from "@/server/data/saved-listings";
 import { viewerCampus } from "@/server/campus";
 import { getViewer, type Viewer } from "@/server/viewer";
 import type { CampusKey } from "@/lib/campus";
@@ -47,12 +49,14 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   // A share link (`?id=`) drops every filter but keeps the campus: it only changes the distances shown.
   const query = raw.id ? { ...parseListingQuery({}), sort: raw.sort, id: raw.id, via: raw.via, campus: raw.campus } : raw;
   const campus = await viewerCampus(viewer, query.campus);
-  if (!viewer.user || !seesFullListings(viewer.level)) return <PublicBrowse query={{ ...query, openTo: undefined }} campus={campus} viewer={viewer} />;
+  // `?id=N&save=1`: back from the heart's sign-in prompt, so the listing that opens is saved too.
+  const saveOpened = params.save === "1";
+  if (!viewer.user || !seesFullListings(viewer.level)) return <PublicBrowse query={{ ...query, openTo: undefined }} campus={campus} viewer={viewer} saveOpened={saveOpened} />;
   const user = viewer.user;
 
   const db = await getDb();
   const measured = { ...query, campus };
-  const [result, bounds, semesters, empty, anyExists, saved, digest] = await Promise.all([
+  const [result, bounds, semesters, empty, anyExists, saved, digest, hearts] = await Promise.all([
     browseListings(db, measured, user.id),
     filterBounds(db, "full", campus),
     boardSemesters(db, "full"),
@@ -60,6 +64,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     anyListingExists(db),
     savedSearchesFor(db, user.id),
     digestSubscriptionFor(db, user.id),
+    savedListingIds(db, user.id),
   ]);
 
   const view = {
@@ -71,6 +76,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
 
   return (
     <CampusProvider campus={campus}>
+    <SavedProvider ids={hearts}>
     <ListingViewProvider viewer={view}>
       <div className="flex flex-col gap-4">
         <FilterBar
@@ -93,9 +99,11 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           openSource={query.via === "share" ? "share-link" : "deeplink"}
           anyExists={anyExists}
           filtered={result.filterCount > 0}
+          saveOpened={saveOpened || undefined}
         />
       </div>
     </ListingViewProvider>
+    </SavedProvider>
     </CampusProvider>
   );
 }
@@ -129,12 +137,12 @@ function SaveSearch({
   );
 }
 
-/** A community account's saved searches, digest switch and name for Message poster; null signed out. */
+/** A community account's saved searches, digest switch, hearts and name for Message poster; null signed out. */
 async function communityExtras(user: SessionUser | null) {
   if (!user) return null;
   const db = await getDb();
-  const [saved, digest, names] = await Promise.all([savedSearchesFor(db, user.id), digestSubscriptionFor(db, user.id), getNames(db, user.id)]);
-  return { saved, digest, relay: { name: [names.first, names.last].filter(Boolean).join(" "), email: user.email } };
+  const [saved, digest, names, hearts] = await Promise.all([savedSearchesFor(db, user.id), digestSubscriptionFor(db, user.id), getNames(db, user.id), savedListingIds(db, user.id)]);
+  return { saved, digest, hearts, relay: { name: [names.first, names.last].filter(Boolean).join(" "), email: user.email } };
 }
 
 /**
@@ -143,7 +151,7 @@ async function communityExtras(user: SessionUser | null) {
  * roommate preferences, and the count of listings kept to students. A
  * community account also gets saved searches and Message poster.
  */
-async function PublicBrowse({ query, campus, viewer }: { query: ReturnType<typeof parseListingQuery>; campus: CampusKey; viewer: Viewer }) {
+async function PublicBrowse({ query, campus, viewer, saveOpened }: { query: ReturnType<typeof parseListingQuery>; campus: CampusKey; viewer: Viewer; saveOpened: boolean }) {
   const db = await getDb();
   const measured = { ...query, campus };
   const [result, bounds, semesters, empty, anyExists, hidden, publicCount, extras] = await Promise.all([
@@ -163,6 +171,7 @@ async function PublicBrowse({ query, campus, viewer }: { query: ReturnType<typeo
   const semesterName = query.semester ? semesters.find((s) => s.code === query.semester)?.name : undefined;
   return (
     <CampusProvider campus={campus}>
+    <SavedProvider ids={extras?.hearts ?? null}>
     <ListingViewProvider viewer={null} relay={extras?.relay ?? null}>
       <div className="flex flex-col gap-4">
         <FilterBar
@@ -189,10 +198,12 @@ async function PublicBrowse({ query, campus, viewer }: { query: ReturnType<typeo
           filtered={result.filterCount > 0}
           signedOut
           community={community}
+          saveOpened={saveOpened || undefined}
           emptyState={allHidden ? <AllSignedInOnly count={hidden} next={next} community={community} /> : undefined}
         />
       </div>
     </ListingViewProvider>
+    </SavedProvider>
     </CampusProvider>
   );
 }
