@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { del, get, head, list, put } from "@vercel/blob";
-import { isProductionEnv } from "@/env";
+import { isPreviewDeployment, isProductionEnv } from "@/env";
 import { log } from "@/server/log";
 
 /**
@@ -16,7 +16,34 @@ import { log } from "@/server/log";
  * With no Blob tokens outside production, files go to `.uploads/` on disk
  * and are served by src/app/dev-uploads, so a fresh clone can post a listing
  * with photos without an account anywhere.
+ *
+ * A preview deployment shares both stores with production, and its database
+ * is a copy of production's, so every photo row in it points at a production
+ * file. It writes its own files under `preview/` and can delete only those:
+ * deleting a copied listing on a preview must leave the real one's photos
+ * alone (docs/previews.md).
  */
+
+/** The public store's folder for files a preview deployment wrote. */
+export const PREVIEW_PREFIX = "preview/";
+
+/** A media pathname as this deployment stores it. */
+export function mediaPathname(pathname: string): string {
+  return isPreviewDeployment() ? `${PREVIEW_PREFIX}${pathname}` : pathname;
+}
+
+/** Of these URLs, the ones this deployment may delete: on a preview, only what a preview wrote. */
+export function deletableMedia(urls: readonly string[]): string[] {
+  const list = urls.filter((u) => u && !u.startsWith("/seed/"));
+  if (!isPreviewDeployment()) return list;
+  return list.filter((u) => {
+    try {
+      return new URL(u).pathname.startsWith(`/${PREVIEW_PREFIX}`);
+    } catch {
+      return false;
+    }
+  });
+}
 
 export type StorageMode = "blob" | "local";
 
@@ -36,7 +63,7 @@ const uploadsToken = () => process.env.BLOB_UPLOADS_READ_WRITE_TOKEN;
 /** Write a processed file to the public media store. Returns its URL. Overwrite is for the migration's re-runs only. */
 export async function putMedia(pathname: string, data: Buffer, contentType: string, options: { overwrite?: boolean } = {}): Promise<string> {
   if (storageMode() === "blob") {
-    const result = await put(pathname, data, {
+    const result = await put(mediaPathname(pathname), data, {
       access: "public",
       token: mediaToken(),
       contentType,
@@ -60,7 +87,7 @@ export async function putMedia(pathname: string, data: Buffer, contentType: stri
 export async function putMediaIfAbsent(pathname: string, data: Buffer, contentType: string): Promise<{ url: string; reused: boolean }> {
   if (storageMode() === "blob") {
     try {
-      const existing = await head(pathname, { token: mediaToken() });
+      const existing = await head(mediaPathname(pathname), { token: mediaToken() });
       if (existing.size === data.length) return { url: existing.url, reused: true };
     } catch {
       // not there (BlobNotFoundError) or unreachable: write it
@@ -78,7 +105,7 @@ export async function putMediaIfAbsent(pathname: string, data: Buffer, contentTy
 
 /** Delete processed files by URL. A missing file is not an error. */
 export async function deleteMedia(urls: readonly string[]): Promise<void> {
-  const list = urls.filter((u) => u && !u.startsWith("/seed/"));
+  const list = deletableMedia(urls);
   if (list.length === 0) return;
   if (storageMode() === "blob") {
     try {
@@ -153,7 +180,7 @@ export async function listMediaFiles(): Promise<StoredFile[]> {
     const out: StoredFile[] = [];
     let cursor: string | undefined;
     do {
-      const page = await list({ token: mediaToken(), prefix: "listings/", cursor, limit: 1000 });
+      const page = await list({ token: mediaToken(), prefix: mediaPathname("listings/"), cursor, limit: 1000 });
       for (const b of page.blobs) out.push({ url: b.url, pathname: b.pathname, size: b.size, uploadedAt: b.uploadedAt });
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);

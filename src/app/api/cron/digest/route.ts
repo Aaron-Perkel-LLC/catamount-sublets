@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isPreviewDeployment } from "@/env";
+import { NOT_PRODUCTION } from "@/server/http";
 import { getDb } from "@/db";
 import { recordCronRun } from "@/server/data/cron-runs";
 import { runDigest } from "@/server/services/digest";
@@ -16,6 +18,8 @@ export const maxDuration = 300;
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new NextResponse("Unauthorized", { status: 401 });
+  // A preview runs on a copy of production: its crons never act (docs/previews.md).
+  if (isPreviewDeployment()) return NextResponse.json(NOT_PRODUCTION);
   const db = await getDb();
   try {
     const summary = await runDigest(db);

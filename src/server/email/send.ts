@@ -2,7 +2,8 @@ import type { ReactElement } from "react";
 import { render } from "@react-email/components";
 import { Resend } from "resend";
 import { SITE } from "@/config/site";
-import { isProductionEnv } from "@/env";
+import { ADMIN_INBOX, ALLOWED_EMAILS } from "@/config/site";
+import { isPreviewDeployment, isProductionEnv } from "@/env";
 import { log } from "@/server/log";
 
 /**
@@ -41,6 +42,35 @@ export function consoleMode(): boolean {
 export function isTestAddress(email: string): boolean {
   const e = email.trim().toLowerCase();
   return /^(seed\d*|test\d*|poster|other|viewer|optout|gone|jsmith)@/.test(e) || /@(example\.(com|org|net)|localhost)$/.test(e) || /\.(test|invalid|example|localhost)$/.test(e);
+}
+
+/**
+ * What a preview deployment does with a message (docs/previews.md). A preview
+ * runs on a copy of the production database, so every address in it is a real
+ * person's, and nothing it sends may reach them:
+ *
+ * - to the admin's own address(es): sent as written, so the admin can sign in;
+ * - one message from one action (a code, a relayed message, a note to one
+ *   person): sent to the admin instead, with who it was for in the subject.
+ *   A code for any account therefore lands in the admin's inbox, which is how
+ *   the admin tries a preview as a student or a community account, and why
+ *   nobody else can sign in to one;
+ * - mail that goes to many people at once (group email, digest, "still
+ *   available?", welcome): held. Reported as sent so the flow can be checked,
+ *   but nothing leaves: a group email redirected to one inbox would spend the
+ *   account's daily sending allowance, which sign-in codes share.
+ *
+ * Decided here, in the one function all mail goes through, from the
+ * environment alone: no setting, database row or key can turn it off.
+ */
+export type PreviewRoute = { action: "send" } | { action: "redirect"; to: string } | { action: "hold" } | { action: "refuse" };
+
+const BULK_KINDS: ReadonlySet<MailKind> = new Set(["email_group", "digest", "outcome_ask", "welcome"]);
+
+export function previewRoute(kind: MailKind, to: string): PreviewRoute {
+  if (ALLOWED_EMAILS.includes(to.trim().toLowerCase())) return { action: "send" };
+  if (BULK_KINDS.has(kind)) return { action: "hold" };
+  return ADMIN_INBOX ? { action: "redirect", to: ADMIN_INBOX } : { action: "refuse" };
 }
 
 /** For the boot log and the admin: how mail will go out from this process. */
@@ -141,10 +171,31 @@ export interface SendMailResult {
   code?: string;
 }
 
+/** The id a held preview message reports in place of the provider's. */
+export const PREVIEW_HELD_ID = "preview-held";
+
 export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
   if (isTestAddress(args.to) && !consoleMode() && !process.env.VITEST) {
     log.warn("mail.refused_test_address", { kind: args.kind, ref: args.ref });
     return { ok: false, error: "Refused: that is a seed or example address." };
+  }
+  let to = args.to;
+  let subject = args.subject;
+  if (isPreviewDeployment()) {
+    const route = previewRoute(args.kind, args.to);
+    if (route.action === "refuse") {
+      log.warn("mail.preview_refused", { kind: args.kind, ref: args.ref });
+      return { ok: false, error: "Refused: a preview only sends to the admin, and no admin address is set here." };
+    }
+    if (route.action === "hold") {
+      log.info("mail.preview_held", { kind: args.kind, ref: args.ref });
+      return { ok: true, id: PREVIEW_HELD_ID };
+    }
+    if (route.action === "redirect") {
+      to = route.to;
+      subject = `[Preview, for ${args.to}] ${args.subject}`;
+      log.info("mail.preview_redirected", { kind: args.kind, ref: args.ref });
+    }
   }
   const html = await render(args.react);
   const text = args.text ?? (await render(args.react, { plainText: true }));
@@ -154,12 +205,12 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
 
   if (consoleMode()) {
     if (process.env.VITEST) {
-      sentInTests.push({ to: args.to, subject: args.subject, kind: args.kind, text, html, from, headers, replyTo, idempotencyKey: args.idempotencyKey });
+      sentInTests.push({ to, subject, kind: args.kind, text, html, from, headers, replyTo, idempotencyKey: args.idempotencyKey });
       return { ok: true, id: "test" };
     }
     // Development only (see consoleMode): the whole message, code included.
     // eslint-disable-next-line no-console
-    console.log(`[mail:console] kind=${args.kind} from=${from} to=${args.to}\nSubject: ${args.subject}\n\n${text}\n`);
+    console.log(`[mail:console] kind=${args.kind} from=${from} to=${to}\nSubject: ${subject}\n\n${text}\n`);
     return { ok: true, id: "console" };
   }
 
@@ -174,8 +225,8 @@ export async function sendMail(args: SendMailArgs): Promise<SendMailResult> {
       resend(key).emails.send(
         {
           from,
-          to: args.to,
-          subject: args.subject,
+          to,
+          subject,
           html,
           text,
           replyTo,

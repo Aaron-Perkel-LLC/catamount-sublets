@@ -20,3 +20,6 @@ export function sameOrigin(request: Request): boolean {
 export function clientIp(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
 }
+
+/** What a cron answers on a preview deployment, where it must never act (isPreviewDeployment() in src/env.ts). */
+export const NOT_PRODUCTION = { acted: false, reason: "not_production" } as const;

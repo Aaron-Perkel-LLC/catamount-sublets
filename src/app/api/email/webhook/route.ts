@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { isPreviewDeployment } from "@/env";
 import { resendWebhookSecret } from "@/server/digest-config";
 import { log } from "@/server/log";
 import { handleMailEvent, parseMailEvent, verifyWebhookSignature } from "@/server/services/mail-events";
@@ -15,6 +16,9 @@ export const runtime = "nodejs";
  * a good event is a 500 (and gets retried; handling is idempotent).
  */
 export async function POST(request: Request) {
+  // The provider's events are about production's mail. A preview never takes
+  // them, whatever secret it was given: its database is a copy (docs/previews.md).
+  if (isPreviewDeployment()) return text("Not here.", 404);
   const secret = resendWebhookSecret();
   if (!secret) {
     log.warn("mail_event.not_configured");
