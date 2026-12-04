@@ -22,12 +22,15 @@ export function useNavItems({
   hasListing,
   canPost = true,
   withAccount = false,
+  withSaved = true,
 }: {
   isAdmin: boolean;
   hasListing: boolean;
   /** False for a community account: no New Post link (the page would only explain why). */
   canPost?: boolean;
   withAccount?: boolean;
+  /** False signed out: Saved is a signed-in page. */
+  withSaved?: boolean;
 }): NavItem[] {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -37,6 +40,7 @@ export function useNavItems({
   return [
     item(withQuery("/browse", carry), "Browse"),
     item(withQuery("/map", carry), "Map"),
+    ...(withSaved ? [item("/saved", "Saved")] : []),
     ...(canPost || hasListing ? [item("/post", hasListing ? "My Post" : "New Post")] : []),
     ...(withAccount ? [item("/account", "Account")] : []),
     ...(isAdmin ? [item("/admin", "Admin")] : []),

@@ -13,7 +13,7 @@ describe("proxy", () => {
     }
   });
 
-  it.each(["/post", "/account", "/admin", "/welcome"])("still sends a signed-out visitor from %s to sign-in", (path) => {
+  it.each(["/post", "/account", "/saved", "/admin", "/welcome"])("still sends a signed-out visitor from %s to sign-in", (path) => {
     const r = proxy(req(path));
     expect(r.status).toBe(307);
     expect(r.headers.get("location")).toContain(`/sign-in?next=${encodeURIComponent(path)}`);

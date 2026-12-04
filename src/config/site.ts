@@ -168,6 +168,8 @@ export const LIMITS = {
   priceMax: 20000,
   /** Rooms one listing may cover; the same ceiling as bedrooms. */
   roomsMax: 20,
+  /** Listings one account may keep on its Saved page. */
+  savedListingsMax: 100,
 } as const;
 
 /**

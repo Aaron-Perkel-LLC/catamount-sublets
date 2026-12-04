@@ -13,7 +13,7 @@ import { SITE } from "@/config/site";
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", disallow: ["/post", "/account", "/admin", "/welcome", "/api/"] },
+    rules: { userAgent: "*", disallow: ["/post", "/account", "/saved", "/admin", "/welcome", "/api/"] },
     sitemap: `${SITE.url}/sitemap.xml`,
     host: SITE.url,
   };

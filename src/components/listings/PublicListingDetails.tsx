@@ -9,6 +9,7 @@ import type { PublicListing } from "@/server/data/public-listings";
 import { UtilitiesAndAmenities } from "./facts";
 import { PriceTag } from "./PriceTag";
 import { PublicCta, signInForListing } from "./PublicCta";
+import { SaveButton } from "./saved";
 
 /**
  * A listing as a signed-out visitor or a community account sees it, in the
@@ -36,11 +37,14 @@ export function PublicListingDetails({
   const chip = roomsChip(listing);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <Heading className="text-lg font-bold text-ink">{listing.title}</Heading>
-        <PriceTag listing={listing} />
-        <p className="text-sm text-ink-2">{formatMiles(listing.distanceMi, campus)}</p>
-        <p className="text-sm text-ink-3">Posted {listing.postedAgo}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <Heading className="text-lg font-bold text-ink">{listing.title}</Heading>
+          <PriceTag listing={listing} />
+          <p className="text-sm text-ink-2">{formatMiles(listing.distanceMi, campus)}</p>
+          <p className="text-sm text-ink-3">Posted {listing.postedAgo}</p>
+        </div>
+        <SaveButton listingId={listing.id} variant="button" />
       </div>
 
       {cta ?? <PublicCta id={listing.id} />}

@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-04",
+    title: "Save the places you like",
+    body: "Every listing now has a heart. Press it to keep the listing on your Saved page, so you can compare places and come back to them from any device. Only you see your list, and it works with any account.",
+    link: { href: "/saved", label: "Saved" },
+  },
+  {
+    date: "2026-12-04",
     title: "An About page",
     body: "A new page says who the site is for (anyone can browse, any email can sign in to message posters, and students post) and how it got here. It's linked at the bottom of every page.",
     link: { href: "/about", label: "About" },

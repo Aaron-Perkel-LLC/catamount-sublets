@@ -20,7 +20,7 @@ describe("robots and sitemap", () => {
   });
 
   it("keeps the signed-in-only pages out", () => {
-    for (const path of ["/post", "/account", "/admin", "/welcome", "/api/events"]) expect(disallow.some((d) => d && path.startsWith(d))).toBe(true);
+    for (const path of ["/post", "/account", "/saved", "/admin", "/welcome", "/api/events"]) expect(disallow.some((d) => d && path.startsWith(d))).toBe(true);
   });
 
   it("lists only pages robots allows", () => {
