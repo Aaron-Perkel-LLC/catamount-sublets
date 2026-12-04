@@ -86,11 +86,17 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             Your account and listing are gone. Thanks for using the site.
           </p>
         )}
-        <section className="grid items-start gap-8 pt-4 md:grid-cols-[1.1fr_1fr] md:gap-10 md:pt-6">
+        {/* Side by side, the board is as tall as the doors beside it (the row stretches both columns), so no corner of the page is empty. */}
+        <section className="grid gap-8 pt-4 md:grid-cols-[1.1fr_1fr] md:gap-10 md:pt-6">
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3">
               <h1 className="text-4xl leading-tight font-bold text-ink sm:text-5xl">Sublets near campus, in one place.</h1>
-              <p className="text-lg text-ink-2">No fees, no ads, no brokers.</p>
+              <p className="text-lg text-ink-2">
+                No fees, no ads, no brokers.{" "}
+                <Link href="/about" className="link whitespace-nowrap">
+                  Who it&apos;s for →
+                </Link>
+              </p>
             </div>
 
             {/* The two kinds of visitor each get a door that says what they can do, so nobody has to read a paragraph to find out. */}
@@ -103,7 +109,7 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
             <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-5">
               <h2 className="text-xl font-bold">Leaving for a semester</h2>
               <p className="text-ink-2">
-                For {ACCESS.audience}.{" "}
+                Posting is open for {ACCESS.audience}.{" "}
                 <Link href="/request?kind=access" className="link">
                   No school email? Ask
                 </Link>
@@ -132,13 +138,13 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
 
 /**
  * The board: a grid of current covers (from listings shown to signed-out
- * visitors only) with the live count. With too few covers for a grid, the
+ * visitors only) with the live count, filling its column beside the doors. With too few covers for a grid, the
  * count and the sign-in line instead; a quiet card when the board is empty.
  */
 function Board({ board }: { board: LandingBoard }) {
   if (board.count > 0 && board.thumbs.length < PUBLIC_AREA.landingMinThumbs) {
     return (
-      <div className="flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-2xl bg-lake p-6 text-center text-paper shadow-lg">
+      <div className="flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-2xl bg-lake p-6 text-center text-paper shadow-lg md:aspect-auto md:flex-1">
         <p className="text-4xl font-bold">{board.count}</p>
         <p className="text-lg">
           listing{board.count === 1 ? "" : "s"} up now{board.semesters ? ` · ${board.semesters}` : ""}
@@ -149,17 +155,27 @@ function Board({ board }: { board: LandingBoard }) {
       </div>
     );
   }
+  // Stacked (a phone) the covers are three across in whole rows of squares; side by side they are two across and share the column's height.
+  const shown = board.thumbs.slice(0, 12);
+  const stacked = shown.length - (shown.length % 3);
+  const beside = shown.length - (shown.length % 2);
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-lake p-4 shadow-lg">
-      {board.thumbs.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2">
-          {board.thumbs.slice(0, 9).map((t, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={t} alt="" className="aspect-square w-full rounded-lg object-cover" loading={i < 3 ? "eager" : "lazy"} />
+    <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl bg-lake p-3 shadow-lg md:min-h-[32rem]">
+      {shown.length > 0 ? (
+        <div className="grid flex-1 grid-cols-3 gap-2 md:auto-rows-fr md:grid-cols-2">
+          {shown.map((t, i) => (
+            // The tile sets the size and the photo fills it, so a photo's own shape never stretches the column.
+            <div
+              key={i}
+              className={`relative aspect-square overflow-hidden rounded-lg md:aspect-auto ${i >= stacked ? "hidden" : ""} ${i >= beside ? "md:hidden" : "md:block"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={t} alt="" className="absolute inset-0 h-full w-full object-cover" loading={i < 3 ? "eager" : "lazy"} />
+            </div>
           ))}
         </div>
       ) : (
-        <div className="flex aspect-[4/3] items-center justify-center text-paper/80">Nothing on the board yet.</div>
+        <div className="flex aspect-[4/3] flex-1 items-center justify-center text-paper/80">Nothing on the board yet.</div>
       )}
       <div className="absolute bottom-4 left-4 rounded-full bg-maple px-3 py-1 text-sm font-bold text-paper shadow">
         {board.count} listing{board.count === 1 ? "" : "s"} up now{board.semesters ? ` · ${board.semesters}` : ""}

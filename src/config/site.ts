@@ -218,6 +218,10 @@ export const HOLIDAY = { from: "2026-12-01", through: "2026-12-25" } as const;
 
 /** The site this one replaces. */
 export const LEGACY = {
-  /** Named only in the one welcome message, so people recognise what moved. */
+  /** Named only in the one welcome message and the About page's history, so people recognise what moved. */
   name: "UVM Sublets",
+  /** The About page's history: the day this site took over (Eastern), and the days it opened up. */
+  movedOn: "2026-10-09",
+  publicBrowsingOn: "2026-11-17",
+  openedUpOn: "2026-12-02",
 } as const;

@@ -20,6 +20,12 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-04",
+    title: "An About page",
+    body: "A new page says who the site is for (anyone can browse, any email can sign in to message posters, and students post) and how it got here. It's linked at the bottom of every page.",
+    link: { href: "/about", label: "About" },
+  },
+  {
+    date: "2026-12-04",
     title: "A simpler front page",
     body: "The front page now has one box for finding a place, with a quick search by semester, rent and campus, and one for posting yours. The search button counts the sublets that match as you choose.",
   },
