@@ -10,6 +10,7 @@ import {
   listingOutcomes,
   listings,
   noticeEvents,
+  savedListings,
   savedSearches,
   session,
   siteNotices,
@@ -87,6 +88,12 @@ export interface Overview {
   studentViewers: Pair;
   shareArrivals: Record<ViewerSegment, Pair>;
   savedSearches: { total: number; added: Pair };
+  /**
+   * Hearts, as counts only: who saved what is never shown (saved-listings.ts).
+   * A save that was taken back is gone, so `added` is saves made in the range
+   * and still held.
+   */
+  saves: { total: number; listings: number; people: number; added: Pair };
   digest: { subscribed: number; joined: Pair; left: Pair };
   outcomes: { answered: Pair; throughSite: Pair };
 }
@@ -96,7 +103,7 @@ export async function overviewMetrics(db: DbOrTx, r: ResolvedRange): Promise<Ove
   const prev = (col: unknown) => within(col, r.prev);
   const at = listingEvents.createdAt;
 
-  const [board, posted, accounts, events, segments, searches, digest, outcomes] = await Promise.all([
+  const [board, posted, accounts, events, segments, searches, digest, saves, outcomes] = await Promise.all([
     one<{ open: number; public: number; students: number }>(
       db,
       sql`select count(*)::int as open, count(*) filter (where ${publicAudienceWhere()})::int as public, count(*) filter (where ${listings.signedInOnly})::int as students
@@ -139,6 +146,12 @@ export async function overviewMetrics(db: DbOrTx, r: ResolvedRange): Promise<Ove
             count(*) filter (where not ${digestSubscriptions.enabled} and ${prev(digestSubscriptions.updatedAt)})::int as lp
           from ${digestSubscriptions}`,
     ),
+    one<{ total: number; listings: number; people: number; c: number; p: number }>(
+      db,
+      sql`select count(*)::int as total, count(distinct ${savedListings.listingId})::int as listings, count(distinct ${savedListings.userId})::int as people,
+            count(*) filter (where ${cur(savedListings.createdAt)})::int as c, count(*) filter (where ${prev(savedListings.createdAt)})::int as p
+          from ${savedListings}`,
+    ),
     one<{ ac: number; ap: number; sc: number; sp: number }>(
       db,
       sql`select count(*) filter (where ${listingOutcomes.outcome} in (${finalIn}) and ${cur(listingOutcomes.updatedAt)})::int as ac,
@@ -165,6 +178,7 @@ export async function overviewMetrics(db: DbOrTx, r: ResolvedRange): Promise<Ove
     studentViewers: pair(r, events.vc, events.vp),
     shareArrivals: bySeg("share_arrival"),
     savedSearches: { total: Number(searches.total), added: pair(r, searches.c, searches.p) },
+    saves: { total: Number(saves.total), listings: Number(saves.listings), people: Number(saves.people), added: pair(r, saves.c, saves.p) },
     digest: { subscribed: Number(digest.on), joined: pair(r, digest.jc, digest.jp), left: pair(r, digest.lc, digest.lp) },
     outcomes: { answered: pair(r, outcomes.ac, outcomes.ap), throughSite: pair(r, outcomes.sc, outcomes.sp) },
   };
@@ -307,6 +321,16 @@ export async function listingNumbers(db: DbOrTx, r: ResolvedRange, listingId?: n
       { views: Number(x.views), contacts: Number(x.contacts), converted: Number(x.converted ?? 0), shares: Number(x.shares), arrivals: Number(x.arrivals), views14: Number(x.views14) },
     ]),
   );
+}
+
+/**
+ * How many people have each listing saved right now, whatever the range (a
+ * save is a standing state, not an event). Counts only, never who: the admin
+ * is not shown who saved what. Listings nobody saved are absent.
+ */
+export async function savesByListing(db: DbOrTx): Promise<Map<number, number>> {
+  const rows = await all<{ id: number; n: number }>(db, sql`select ${savedListings.listingId} as id, count(*)::int as n from ${savedListings} group by 1`);
+  return new Map(rows.map((x) => [Number(x.id), Number(x.n)]));
 }
 
 export interface SemesterDemand {
@@ -493,6 +517,7 @@ export async function tableCounts(db: DbOrTx): Promise<TableCounts> {
           (select count(*) from ${listingEvents})::int as listing_events,
           (select count(*) from ${noticeEvents})::int as notice_events,
           (select count(*) from ${savedSearches})::int as saved_searches,
+          (select count(*) from ${savedListings})::int as saved_listings,
           (select count(*) from ${digestSends})::int as digest_sends,
           (select count(*) from ${emails})::int as emails,
           (select count(*) from ${emailDeliveries})::int as email_deliveries`,

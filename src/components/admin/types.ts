@@ -89,5 +89,7 @@ export interface ListingRowDto {
   shares: number;
   arrivals: number;
   views14: number;
+  /** People who have it saved now, whatever the range (a count; who is never shown). */
+  saves: number;
   flags: string[];
 }

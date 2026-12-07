@@ -4,7 +4,7 @@ import * as s from "@/db/schema";
 import { resolveRange } from "@/lib/admin-range";
 import { trendRange } from "@/lib/admin-trend";
 import { CONTACT_EVENT_TYPES } from "@/lib/options";
-import { accountMetrics, activitySeries, demandBySemester, digestWeeks, listingNumbers, noticeNumbers, overviewMetrics, sourcesAndTargets, tableCounts } from "./admin-metrics";
+import { accountMetrics, activitySeries, demandBySemester, digestWeeks, listingNumbers, noticeNumbers, overviewMetrics, savesByListing, sourcesAndTargets, tableCounts } from "./admin-metrics";
 
 type Db = Awaited<ReturnType<typeof createTestDb>>["db"];
 let db: Db;
@@ -15,6 +15,7 @@ const NOW = new Date("2026-11-19T02:00:00Z");
 const r7 = resolveRange({ range: "7d" }, NOW); // 12–18 Nov, previous 5–11 Nov
 
 let poster: string;
+let seekerId: string;
 let open: number;
 let gone: number;
 
@@ -33,7 +34,7 @@ beforeAll(async () => {
       { email: "m@uvm.edu", name: "m", legacyNetid: "m", createdAt: new Date("2026-11-14T15:00:00Z") },
     ])
     .returning({ id: s.user.id });
-  void seeker;
+  seekerId = seeker.id;
   void migrated;
   poster = p.id;
   const [l] = await db
@@ -61,6 +62,10 @@ beforeAll(async () => {
 
   await db.insert(s.listingOutcomes).values({ listingId: gone, outcome: "through_site", source: "delete", updatedAt: new Date("2026-11-15T15:02:00Z") });
   await db.insert(s.savedSearches).values({ userId: poster, name: "x", query: "price=800", createdAt: new Date("2026-11-14T15:00:00Z") });
+  await db.insert(s.savedListings).values([
+    { userId: poster, listingId: open, createdAt: new Date("2026-11-14T15:00:00Z") },
+    { userId: seekerId, listingId: open, createdAt: new Date("2026-11-08T15:00:00Z") },
+  ]);
   await db.insert(s.digestSubscriptions).values({ userId: poster, enabled: false, enabledAt: new Date("2026-11-09T15:00:00Z"), disabledVia: "link", updatedAt: new Date("2026-11-16T15:00:00Z") });
   await db.insert(s.digestSends).values({ userId: poster, week: "2026-11-16", status: "sent", windowStart: new Date("2026-11-09T13:00:00Z"), windowEnd: new Date("2026-11-16T13:00:00Z") });
   const [n] = await db.insert(s.siteNotices).values({ title: "Hello", bodyMd: "Hi", audience: "everyone", active: true }).returning({ id: s.siteNotices.id });
@@ -84,6 +89,7 @@ describe("overviewMetrics", () => {
     expect(o.studentViewers).toEqual({ cur: 3, prev: 1 });
     expect(o.shareArrivals.anonymous).toEqual({ cur: 1, prev: 0 });
     expect(o.savedSearches).toEqual({ total: 1, added: { cur: 1, prev: 0 } });
+    expect(o.saves).toEqual({ total: 2, listings: 1, people: 2, added: { cur: 1, prev: 1 } });
     expect(o.digest).toEqual({ subscribed: 0, joined: { cur: 0, prev: 0 }, left: { cur: 1, prev: 0 } });
     expect(o.outcomes).toEqual({ answered: { cur: 1, prev: 0 }, throughSite: { cur: 1, prev: 0 } });
   });
@@ -119,6 +125,7 @@ describe("series and breakdowns", () => {
     const per = await listingNumbers(db, r7);
     expect(per.get(open)).toMatchObject({ views: 3, contacts: 1, converted: 1, shares: 1, arrivals: 1 });
     expect(per.get(gone)).toMatchObject({ views: 1, contacts: 1, converted: 1 });
+    expect(await savesByListing(db)).toEqual(new Map([[open, 2]]));
     expect(await demandBySemester(db, r7)).toEqual([{ code: "spring27", views: 4, contacts: 2, listingsContacted: 2 }]);
   });
 });

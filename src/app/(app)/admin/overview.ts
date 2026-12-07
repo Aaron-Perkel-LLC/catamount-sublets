@@ -10,7 +10,7 @@ import { type BarBucket, TREND_WINDOW, type TrendPoint, trendMode, trendRange, t
 import { easternDate } from "@/lib/dates";
 import { VIEWER_SEGMENTS, type ViewerSegment } from "@/lib/viewer-segment";
 import { adminPosts, listingRows } from "@/server/data/admin-listings";
-import { activitySeries, listingNumbers, overviewMetrics, sourcesAndTargets } from "@/server/data/admin-metrics";
+import { activitySeries, listingNumbers, overviewMetrics, savesByListing, sourcesAndTargets } from "@/server/data/admin-metrics";
 
 /** EVENT_SOURCES and SHARE_TARGETS (src/lib/options.ts) as people say them. */
 const SOURCE_LABELS: Record<string, string> = { browse: "Browse", map: "Map", "share-link": "Share link", deeplink: "Direct link", post: "Post page", unknown: "Not recorded" };
@@ -27,6 +27,9 @@ export interface OverviewView {
   sources: { label: string; n: number }[];
   targets: { label: string; n: number }[];
   attention: { id: number; label: string; views: number; contacts: number; ageDays: number | null; flags: AttentionFlag[] }[];
+  /** Listings by how many people have them saved now, most first; counts only. */
+  mostSaved: { id: number; label: string; saves: number; onBoard: boolean }[];
+  saves: { total: number; listings: number; people: number };
   query: string;
 }
 
@@ -48,7 +51,14 @@ const pct = (contacts: number, views: number) => (views >= RATE_MIN_VIEWS ? Math
  */
 export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<OverviewView> {
   const asked = trendRange(r);
-  const [o, series, st, posts, numbers] = await Promise.all([overviewMetrics(db, r), activitySeries(db, asked, trendMode(r) === "rolling" ? TREND_WINDOW : 1), sourcesAndTargets(db, r), adminPosts(db), listingNumbers(db, r)]);
+  const [o, series, st, posts, numbers, saves] = await Promise.all([
+    overviewMetrics(db, r),
+    activitySeries(db, asked, trendMode(r) === "rolling" ? TREND_WINDOW : 1),
+    sourcesAndTargets(db, r),
+    adminPosts(db),
+    listingNumbers(db, r),
+    savesByListing(db),
+  ]);
 
   const postedOn = new Map<string, number>();
   for (const p of posts) {
@@ -155,6 +165,10 @@ export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<Overvi
           stat("New accounts", o.newAccounts.cur, { chip: countChip(o.newAccounts.cur, o.newAccounts.prev), tip: "Not counting migrated accounts or the admin." }),
           stat("Share arrivals", arrivals, { chip: countChip(arrivals, arrivalsPrev), tip: `${VIEWER_SEGMENTS.map((s) => `${num(o.shareArrivals[s.key].cur)} ${s.label.toLowerCase()}`).join(", ")}. Someone who arrives signed out and then signs in counts once in each.` }),
           stat("Saved searches", o.savedSearches.added.cur, { chip: countChip(o.savedSearches.added.cur, o.savedSearches.added.prev), tip: `Added in the range. ${num(o.savedSearches.total)} saved in all.` }),
+          stat("Saves", o.saves.added.cur, {
+            chip: countChip(o.saves.added.cur, o.saves.added.prev),
+            tip: `Listings saved (the heart) in the range and still saved. ${num(o.saves.total)} saved now, on ${num(o.saves.listings)} listings, by ${num(o.saves.people)} people. Who saved what is never shown.`,
+          }),
           stat("Digest subscribers", o.digest.subscribed, { tip: `Subscribed now. In the range ${num(o.digest.joined.cur)} joined and ${num(o.digest.left.cur)} left (left is each subscription's current state).` }),
         ],
       },
@@ -179,6 +193,11 @@ export async function overviewView(db: DbOrTx, r: ResolvedRange): Promise<Overvi
     attention: listingRows(posts, numbers)
       .filter((x) => x.flags.length > 0)
       .map((a) => ({ id: a.id, label: a.label, views: a.views, contacts: a.contacts, ageDays: a.ageDays, flags: a.flags as AttentionFlag[] })),
+    mostSaved: posts
+      .filter((p) => (saves.get(p.id) ?? 0) > 0)
+      .map((p) => ({ id: p.id, label: p.shortAddress, saves: saves.get(p.id)!, onBoard: p.onBoard }))
+      .sort((a, b) => b.saves - a.saves || b.id - a.id),
+    saves: { total: o.saves.total, listings: o.saves.listings, people: o.saves.people },
     query: rangeQuery(r),
   };
 }

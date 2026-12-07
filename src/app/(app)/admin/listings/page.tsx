@@ -10,7 +10,7 @@ import { resolveRange } from "@/lib/admin-range";
 import { sortSemesters } from "@/lib/semesters";
 import { requireAdminPage } from "@/server/auth";
 import { adminPosts, listingRows } from "@/server/data/admin-listings";
-import { demandBySemester, listingNumbers } from "@/server/data/admin-metrics";
+import { demandBySemester, listingNumbers, savesByListing } from "@/server/data/admin-metrics";
 import { outcomeSummary } from "@/server/data/listing-outcomes";
 
 /** Every listing with its numbers in the range, supply against demand per semester, and how listings ended. */
@@ -19,8 +19,8 @@ export default async function AdminListings({ searchParams }: { searchParams: Ad
   const sp = await searchParams;
   const r = resolveRange({ range: param(sp, "range"), from: param(sp, "from"), to: param(sp, "to") });
   const db = await getDb();
-  const [posts, numbers, demand, outcomes, sems] = await Promise.all([adminPosts(db), listingNumbers(db, r), demandBySemester(db, r), outcomeSummary(db), db.select().from(semesters)]);
-  const rows = listingRows(posts, numbers);
+  const [posts, numbers, saves, demand, outcomes, sems] = await Promise.all([adminPosts(db), listingNumbers(db, r), savesByListing(db), demandBySemester(db, r), outcomeSummary(db), db.select().from(semesters)]);
+  const rows = listingRows(posts, numbers, saves);
 
   // Per active semester, by each listing's first semester (what its events are tagged with).
   const supply = sortSemesters(sems.filter((s) => s.active)).map((s) => {
@@ -40,8 +40,8 @@ export default async function AdminListings({ searchParams }: { searchParams: Ad
 
   return (
     <div className="flex flex-col gap-4">
-      <Card flush title="Listings" tip="Views are people-days in the range; contacts, people who got in touch; rate, contacts over views. A deleted listing with activity in the range stays in the table, muted.">
-        <ListingsTable rows={rows} initialAttention={param(sp, "view") === "attention"} />
+      <Card flush title="Listings" tip="Views are people-days in the range; contacts, people who got in touch; rate, contacts over views; saves, people who have it saved now, whatever the range (a count: who saved it is never shown). A deleted listing with activity in the range stays in the table, muted.">
+        <ListingsTable rows={rows} initialAttention={param(sp, "view") === "attention"} initialSort={param(sp, "sort") === "saves" ? "saves" : "views"} />
       </Card>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
