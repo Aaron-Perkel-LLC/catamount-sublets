@@ -7,7 +7,7 @@ import { SITE_TIME_ZONE } from "@/lib/dates";
 export const metadata: Metadata = { title: `Privacy · ${SITE.name}`, alternates: { canonical: "/privacy" } };
 
 /** Bump whenever this page changes what it says. */
-const LAST_UPDATED = "2026-12-04";
+const LAST_UPDATED = "2026-12-07";
 
 /** What the site keeps, who sees it, and how to get rid of it. Plain words, no legalese. */
 export default async function PrivacyPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
@@ -100,7 +100,10 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
           or matched across days. Arriving at a listing from a share link without being signed in is counted the same way, under that
           day&apos;s code, with no name or email. Search engines and link previews are not counted.
         </p>
-        <p>Page-view counts through Vercel Web Analytics, which sets no cookies and keeps no record of who you are.</p>
+        <p>
+          Page-view counts through Vercel Web Analytics, and page loading times through Vercel Speed Insights. Neither sets cookies or
+          keeps a record of who you are.
+        </p>
         <p>
           If you pick which campus to measure distances from, your browser keeps that choice in a cookie that holds only the campus. It
           isn&apos;t tied to you or sent anywhere else.
