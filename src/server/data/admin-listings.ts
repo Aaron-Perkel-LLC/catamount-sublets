@@ -100,7 +100,7 @@ export async function adminPosts(db: DbOrTx, only: { ownerId?: string } = {}): P
 }
 
 /** All listings' rows for the admin table (and the Overview's needs-attention list), with a row for each deleted listing that still has events. */
-export function listingRows(posts: AdminPost[], numbers: Map<number, ListingNumbers>, now: Date = new Date()): ListingRowDto[] {
+export function listingRows(posts: AdminPost[], numbers: Map<number, ListingNumbers>, saves: Map<number, number> = new Map(), now: Date = new Date()): ListingRowDto[] {
   const zero: ListingNumbers = { views: 0, contacts: 0, converted: 0, shares: 0, arrivals: 0, views14: 0 };
   const today = easternDate(now);
   const live = new Set(posts.map((p) => p.id));
@@ -136,12 +136,13 @@ export function listingRows(posts: AdminPost[], numbers: Map<number, ListingNumb
       shares: n.shares,
       arrivals: n.arrivals,
       views14: n.views14,
+      saves: saves.get(p.id) ?? 0,
       flags: attentionFlags({ status: p.status, onBoard: p.onBoard, unreachable: p.unreachable, postedAt, confirmedAvailableAt, views: n.views, contacts: n.contacts, views14: n.views14 }, now),
     };
   });
   for (const [id, n] of numbers) {
     if (live.has(id) || (n.views === 0 && n.contacts === 0 && n.shares === 0 && n.arrivals === 0)) continue;
-    rows.push({ id, label: `Deleted #${id}`, deleted: true, pricePerRoom: null, priceText: null, rooms: null, roomsLabel: null, ownerId: null, ownerName: null, ownerEmail: null, status: "deleted", onBoard: false, hidden: false, studentsOnly: false, semesterLabel: "", semesterShort: "", firstSemester: null, postedAt: null, ageDays: null, confirmedAvailableAt: null, photos: 0, ...n, flags: [] });
+    rows.push({ id, label: `Deleted #${id}`, deleted: true, pricePerRoom: null, priceText: null, rooms: null, roomsLabel: null, ownerId: null, ownerName: null, ownerEmail: null, status: "deleted", onBoard: false, hidden: false, studentsOnly: false, semesterLabel: "", semesterShort: "", firstSemester: null, postedAt: null, ageDays: null, confirmedAvailableAt: null, photos: 0, ...n, saves: 0, flags: [] });
   }
   return rows;
 }

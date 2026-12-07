@@ -14,7 +14,7 @@ import type { ListingRowDto } from "./types";
 import { LINK, MUTED, SELECT_SM } from "./ui";
 import { useSort } from "./useSort";
 
-type Key = "listing" | "status" | "price" | "age" | "views" | "contacts" | "rate" | "shares" | "confirmed";
+type Key = "listing" | "status" | "price" | "age" | "views" | "contacts" | "rate" | "shares" | "saves" | "confirmed";
 /** Contacts over views in the range, as a whole percent, at most 100 (the two are counted apart, so a contact can follow a view from before the range); null with no views to divide by. */
 const rateOf = (r: ListingRowDto) => (r.views > 0 ? Math.min(100, Math.round((r.contacts / r.views) * 100)) : null);
 const value = (r: ListingRowDto, k: Key) => (k === "listing" ? r.label : k === "status" ? statusText(r) : k === "price" ? r.pricePerRoom : k === "age" ? r.ageDays : k === "rate" ? rateOf(r) : k === "confirmed" ? r.confirmedAvailableAt : r[k]);
@@ -42,10 +42,11 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
  * listing view, or download what's shown as CSV. One line per listing (its
  * address, with its number and poster's name small under it); a card per
  * listing on a phone. Views are people-days; contacts, people who got in
- * touch; rate, contacts over views. The poster shows by name only: an
+ * touch; rate, contacts over views; saves, people who have it saved now
+ * (a count only: who saved it is never shown). The poster shows by name only: an
  * account with none reads "No name", and the email stays in People.
  */
-export function ListingsTable({ rows, initialAttention = false }: { rows: ListingRowDto[]; initialAttention?: boolean }) {
+export function ListingsTable({ rows, initialAttention = false, initialSort = "views" }: { rows: ListingRowDto[]; initialAttention?: boolean; initialSort?: "views" | "saves" }) {
   const { openPost, href } = useAdmin();
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("all");
   const [semester, setSemester] = useState("");
@@ -65,7 +66,7 @@ export function ListingsTable({ rows, initialAttention = false }: { rows: Listin
       }),
     [rows, status, semester, audience, which],
   );
-  const { sorted, sort, onSort } = useSort<ListingRowDto, Key>(filtered, value, { key: "views", dir: "desc" });
+  const { sorted, sort, onSort } = useSort<ListingRowDto, Key>(filtered, value, { key: initialSort, dir: "desc" });
 
   const csv = sorted.map((r) => ({
     id: r.id,
@@ -90,6 +91,7 @@ export function ListingsTable({ rows, initialAttention = false }: { rows: Listin
     shares: r.shares,
     share_arrivals: r.arrivals,
     views_last_14_days: r.views14,
+    saved_by_now: r.saves,
     attention: r.flags.map((f) => ATTENTION[f as AttentionFlag] ?? f).join("; "),
   }));
 
@@ -171,6 +173,7 @@ export function ListingsTable({ rows, initialAttention = false }: { rows: Listin
     { key: "contacts", header: "Contacts", numeric: true, sort: "contacts", cell: (r) => <Num n={r.contacts} /> },
     { key: "rate", header: "Rate", numeric: true, sort: "rate", cell: (r) => (rateOf(r) === null ? null : <span title={`${r.contacts} of ${r.views} views`}>{rateOf(r)}%</span>) },
     { key: "shares", header: "Shares", numeric: true, wide: true, sort: "shares", cell: (r) => <Num n={r.shares} /> },
+    { key: "saves", header: "Saves", numeric: true, sort: "saves", cell: (r) => (r.deleted ? null : <span title={`${r.saves} ${r.saves === 1 ? "person has" : "people have"} it saved now`}><Num n={r.saves} /></span>) },
     { key: "photos", header: "Photos", numeric: true, phoneOnly: true, cell: (r) => (r.deleted ? null : <Num n={r.photos} />) },
     { key: "confirmed", header: "Confirmed", numeric: true, wide: true, sort: "confirmed", cell: (r) => (r.confirmedAvailableAt ? shortDate(new Date(r.confirmedAvailableAt)) : null) },
   ];
