@@ -11,7 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    env: { NEXT_PUBLIC_ADMIN_EMAILS: "admin@catamountsublets.com", LEGACY_ADMIN_NETID: "admin1" },
+    env: { NEXT_PUBLIC_ADMIN_EMAILS: "admin@burlingtonsublets.com", LEGACY_ADMIN_NETID: "admin1" },
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
     // PGlite boots a Postgres per test file; give it room.
     testTimeout: 20_000,

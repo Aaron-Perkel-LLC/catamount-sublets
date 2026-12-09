@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# The old brand must not leak into the app. Words that name the university,
-# its sign-in, or its mascot may appear only where the product genuinely
-# refers to the allowed email domain: the config, the allow rule, the sign-in
-# copy, and the legacy migration tooling (which is about the old site).
+# The old brands must not leak into the app. Words that name the university,
+# its sign-in, or its mascot (the site's former name included) may appear only
+# where the product genuinely refers to the allowed email domain: the config
+# (which also lists the former domains, for the redirects), the allow rule,
+# the sign-in copy, and the legacy migration tooling (which is about the old
+# site).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-pattern='uvm|champlain|\bnetid\b|net id|fellow catamount|catamounts\b|\bcas\b|silk'
+pattern='catamount|uvm|champlain|\bnetid\b|net id|fellow catamount|catamounts\b|\bcas\b|silk'
 allow='^(src/config/site\.ts|src/lib/auth-allow\.ts|src/emails/welcome\.tsx|scripts/migrate-legacy/.*|scripts/admin/.*|.*\.test\.tsx?)$'
 
 hits=$(grep -rniE "$pattern" src scripts --include='*.ts' --include='*.tsx' --include='*.css' --include='*.svg' -l 2>/dev/null | grep -vE "$allow" || true)

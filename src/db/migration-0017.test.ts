@@ -19,7 +19,7 @@ beforeAll(async () => {
   await db.execute(sql`insert into "user" (id, email, name, role) values
     ('00000000-0000-4000-8000-000000000001', 'one@uvm.edu', 'one', 'user'),
     ('00000000-0000-4000-8000-000000000002', 'approved@example.org', 'two', 'user'),
-    ('00000000-0000-4000-8000-000000000003', 'admin@catamountsublets.com', 'admin', 'admin')`);
+    ('00000000-0000-4000-8000-000000000003', 'admin@burlingtonsublets.com', 'admin', 'admin')`);
   await db.execute(sql`insert into listings (id, user_id, price, address, lat, lon) values
     (1, '00000000-0000-4000-8000-000000000001', 800, 'a', 44.47, -73.2),
     (2, '00000000-0000-4000-8000-000000000002', 900, 'b', 44.48, -73.21)`);
@@ -38,7 +38,7 @@ afterAll(() => close());
 describe("migration 0017", () => {
   it("makes every existing account a student", async () => {
     expect(await rows(sql`select email, tier from "user" order by email`)).toEqual([
-      { email: "admin@catamountsublets.com", tier: "student" },
+      { email: "admin@burlingtonsublets.com", tier: "student" },
       { email: "approved@example.org", tier: "student" },
       { email: "one@uvm.edu", tier: "student" },
     ]);

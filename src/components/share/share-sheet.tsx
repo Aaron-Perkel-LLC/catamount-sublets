@@ -123,7 +123,7 @@ function ShareSheet({ req, onClose }: { req: ShareRequest; onClose: () => void }
       const res = await fetch(`/share-card/${slug}/story`);
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
-      const file = new File([blob], "catamount-sublet-story.png", { type: "image/png" });
+      const file = new File([blob], "sublet-story.png", { type: "image/png" });
       if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], text: req.url });

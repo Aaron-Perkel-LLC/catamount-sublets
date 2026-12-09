@@ -28,8 +28,8 @@ export type DbOrTx = Db | Tx;
  * PGlite instances on one `.pglite/` directory never see each other's writes
  * (a name saved by an action was invisible to the page that read it next).
  */
-const shared = globalThis as typeof globalThis & { __catamountDb?: { db?: Db; pending?: Promise<Db> } };
-const cache = (shared.__catamountDb ??= {});
+const shared = globalThis as typeof globalThis & { __subletsDb?: { db?: Db; pending?: Promise<Db> } };
+const cache = (shared.__subletsDb ??= {});
 
 function connectNeon(url: string): Db {
   return drizzleNeon({ client: new Pool({ connectionString: url }), schema, casing: "snake_case" }) as unknown as Db;

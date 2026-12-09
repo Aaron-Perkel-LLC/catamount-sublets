@@ -1,7 +1,7 @@
-# Catamount Sublets
+# Burlington Sublets
 
 A sublet marketplace for University of Vermont students, live at
-[catamountsublets.com](https://catamountsublets.com). Students sign in with
+[burlingtonsublets.com](https://burlingtonsublets.com). Students sign in with
 their university email, post one sublet listing each, and browse the others by
 price, semester, distance from campus and amenities, on a grid or a map. A
 listing can be shared outside sign-in through a public preview link.

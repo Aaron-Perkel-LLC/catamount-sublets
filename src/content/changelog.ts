@@ -7,7 +7,7 @@
  * Every PR with a user-visible change adds an entry here (CLAUDE.md).
  * School names come from SCHOOLS (CLAUDE.md rule 4).
  */
-import { CAMPUSES, SCHOOLS } from "@/config/site";
+import { CAMPUSES, LEGACY, SCHOOLS, SITE } from "@/config/site";
 
 export interface ChangelogEntry {
   /** Eastern calendar date, "YYYY-MM-DD". */
@@ -18,6 +18,12 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    date: LEGACY.renamedOn,
+    title: `We're now ${SITE.name}`,
+    body: `The site has a new name and a new address, ${SITE.domain}. Nothing else changed: your account, your listing, your saved places and your saved searches are all here, and old links bring you to the right page. You'll need to sign in once more at the new address.`,
+    link: { href: "/about", label: "About" },
+  },
   {
     date: "2026-12-04",
     title: "Browse and the map are one page",

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { proxy } from "./proxy";
 
 const req = (path: string, cookie?: string) =>
-  new NextRequest(new URL(path, "https://example.test"), { headers: cookie ? { cookie: `catamount.session_token=${cookie}` } : {} });
+  new NextRequest(new URL(path, "https://example.test"), { headers: cookie ? { cookie: `sublets.session_token=${cookie}` } : {} });
 
 describe("proxy", () => {
   it.each(["/browse", "/browse?view=map", "/listing/12", "/browse?semester=fall27"])("lets a signed-out visitor through to %s, uncached", (path) => {
