@@ -33,7 +33,7 @@ const schema = z.object({
   SURVEY_SECRET: z.string().optional(),
   /** better-auth's own secret for session tokens. */
   BETTER_AUTH_SECRET: requiredInProduction(z.string().min(32)),
-  /** The canonical origin, e.g. https://catamountsublets.com. */
+  /** The canonical origin, e.g. https://burlingtonsublets.com. */
   APP_URL: z.url().optional(),
 
   RESEND_API_KEY: requiredInProduction(z.string().min(1)),

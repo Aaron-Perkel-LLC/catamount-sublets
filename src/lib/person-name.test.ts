@@ -53,7 +53,7 @@ describe("posterName", () => {
   });
   it("never shows a NetID or the email's first part", () => {
     expect(posterName({ ...base, legacyNames: ["JSmith", "jsmith"] })).toBeNull();
-    expect(posterName({ ...base, email: "aaron@catamountsublets.com", legacyNetid: "ap1", legacyNames: ["ap1", "aaron"] })).toBeNull();
+    expect(posterName({ ...base, email: "aaron@burlingtonsublets.com", legacyNetid: "ap1", legacyNames: ["ap1", "aaron"] })).toBeNull();
     expect(posterFirstName({ ...base, firstName: "jsmith" })).toBeNull();
     expect(posterFirstName({ ...base, firstName: "Jo", lastName: "Smith" })).toBe("Jo");
     expect(posterFirstName({ ...base, legacyNames: ["Jordan Smith"] })).toBe("Jordan");

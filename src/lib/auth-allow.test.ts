@@ -20,11 +20,11 @@ describe("checkEmailAllowed: tiers", () => {
   });
 
   it("makes the admin's own address a student whatever its domain (NEXT_PUBLIC_ADMIN_EMAILS, set in vitest.config.mts)", () => {
-    expect(checkEmailAllowed("Admin@catamountsublets.com")).toEqual({ ok: true, email: "admin@catamountsublets.com", tier: "student", school: null });
+    expect(checkEmailAllowed("Admin@burlingtonsublets.com")).toEqual({ ok: true, email: "admin@burlingtonsublets.com", tier: "student", school: null });
   });
 
   it("makes every other valid address a community account", () => {
-    for (const e of ["someone@gmail.com", "first.last@outlook.com", "someone@catamountsublets.com"]) {
+    for (const e of ["someone@gmail.com", "first.last@outlook.com", "someone@burlingtonsublets.com"]) {
       expect(checkEmailAllowed(e)).toMatchObject({ ok: true, tier: "community", school: null });
     }
   });

@@ -108,6 +108,6 @@ PosterMessageEmail.PreviewProps = {
   senderEmail: "robin@example.com",
   body: "Hi! I'm starting a job in Burlington in January and need a place through May.\n\nIs the room still free, and could I see it next week?",
   listingLine: "$850/mo · Spring 2027",
-  settingsUrl: "https://catamountsublets.com/post",
+  settingsUrl: `${SITE.url}/post`,
   fromOutside: true,
 } satisfies PosterMessageProps;

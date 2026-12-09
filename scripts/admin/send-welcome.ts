@@ -99,7 +99,7 @@ const idleDays = (r: Row) => (r.lastActive ? Math.floor((Date.now() - new Date(r
 /** Resend's view of one sent message, through the full-access key. */
 async function lastEvent(adminKey: string, id: string): Promise<string | null> {
   try {
-    const res = await fetch(`https://api.resend.com/emails/${id}`, { headers: { Authorization: `Bearer ${adminKey}`, "User-Agent": "catamount-sublets/1.0" } });
+    const res = await fetch(`https://api.resend.com/emails/${id}`, { headers: { Authorization: `Bearer ${adminKey}`, "User-Agent": "sublets/1.0" } });
     if (!res.ok) return null;
     return ((await res.json()) as { last_event?: string }).last_event ?? null;
   } catch {

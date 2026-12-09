@@ -182,7 +182,7 @@ async function seed(): Promise<{
     await db.insert(s.session).values({ token, userId, expiresAt: new Date(Date.now() + 3_600_000), updatedAt: new Date() });
     // better-auth's signed cookie: the token, a dot, and HMAC-SHA256 of the token under its secret, base64.
     const signature = createHmac("sha256", process.env.BETTER_AUTH_SECRET!).update(token).digest("base64");
-    return `catamount.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
+    return `sublets.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
   };
   const cookie = await sessionCookie(viewer.id);
   const communityCookie = await sessionCookie(community.id);
