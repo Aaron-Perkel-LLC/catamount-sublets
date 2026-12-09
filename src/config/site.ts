@@ -235,8 +235,8 @@ export const LEGACY = {
   /** The About page's history: when the old site started (the author's recollection; no exact day is recorded), the day this site took over (Eastern), and the days it opened up. */
   started: "early 2025",
   movedOn: "2026-10-09",
-  /** The day the site took its current name and address (Eastern). PLACEHOLDER: set to the real day at cutover; What's new hides its entry until then. */
-  renamedOn: "2027-01-04",
+  /** The day the site took its current name and address (Eastern). Planned; change it if the cutover moves. What's new hides its entry until then. */
+  renamedOn: "2027-01-02",
   publicBrowsingOn: "2026-11-17",
   openedUpOn: "2026-12-02",
 } as const;
