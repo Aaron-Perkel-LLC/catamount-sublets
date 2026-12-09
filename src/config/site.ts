@@ -222,10 +222,11 @@ export const OTP = {
 /**
  * The holiday dressing (string lights under the header, snow on the front
  * page, a snowbank on the footer): shown on these Eastern days, both
- * inclusive, and gone by itself after `through` (src/lib/season.ts). The year
- * is written out, so it does not return until these two dates are changed.
+ * inclusive, and gone by itself after `through` (src/lib/season.ts): up
+ * through New Year's Day, off on 2 January. The years are written out, so it
+ * does not return until these two dates are changed.
  */
-export const HOLIDAY = { from: "2026-12-01", through: "2026-12-25" } as const;
+export const HOLIDAY = { from: "2026-12-01", through: "2027-01-01" } as const;
 
 /** The site this one replaces. */
 export const LEGACY = {

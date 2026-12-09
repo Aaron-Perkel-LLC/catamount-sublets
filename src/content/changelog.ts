@@ -77,7 +77,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-01",
     title: "Dressed for the holidays",
-    body: "String lights under the header, a little snow on the front page and a snowbank along the bottom, until December 25. The snow holds still if your device is set to reduce motion.",
+    body: "String lights under the header, a little snow on the front page and a snowbank along the bottom, through New Year's Day. The snow holds still if your device is set to reduce motion.",
   },
   {
     date: "2026-11-30",
