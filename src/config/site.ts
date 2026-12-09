@@ -50,8 +50,8 @@ export const SITE = {
    * env var, read only by src/server/digest-config.ts (server-only), because
    * this file reaches the browser and the repo is public.
    */
-  instagramHandle: "@catamountsublets",
-  instagramUrl: "https://www.instagram.com/catamountsublets/",
+  instagramHandle: "@burlingtonsublets",
+  instagramUrl: "https://www.instagram.com/burlingtonsublets/",
   /** Shown in the footer and on the share page. Keep it. */
   disclaimer:
     "An independent student project, not affiliated with or endorsed by the University of Vermont or Champlain College.",
