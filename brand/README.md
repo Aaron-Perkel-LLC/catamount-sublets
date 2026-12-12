@@ -1,8 +1,6 @@
 # Logo and brand
 
-The logo is being redrawn. Until it lands, the site shows a placeholder: a plain house in the site's lake blue.
-
-When the new logo is ready, replace these together:
+The mark is two houses: a maple one behind a lake-blue one with an arched door. A drawn logo may replace it; if one arrives, replace these together:
 
 | File | What |
 |---|---|
@@ -13,7 +11,7 @@ When the new logo is ready, replace these together:
 | `public/og-default.png` | 1200×630 default link preview |
 | `public/story-default.png` | 1080×1920 default story image |
 
-Put the vector masters in this folder.
+The vector masters are in this folder: `mark.svg` (for light backgrounds, with a real gap between the houses) and `mark-on-lake.svg` (cream front house, for the lake tile and the share images).
 
 ## Colours
 
