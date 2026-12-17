@@ -609,7 +609,7 @@ describe("admin preview and test", () => {
   let admin: string;
   beforeEach(async () => {
     me = await person("me");
-    admin = await person("admin", { email: "admin@catamountsublets.com" });
+    admin = await person("admin", { email: "admin@burlingtonsublets.com" });
     // These read the real clock, not NOW.
     const threeDaysAgo = new Date(Date.now() - 3 * 86_400_000);
     await subscribe(me, threeDaysAgo);
@@ -649,9 +649,9 @@ describe("admin preview and test", () => {
 
   it("sends a test only to the admin, with the admin's own unsubscribe, and records nothing", async () => {
     await setSetting(db, "digest", { enabled: false }, null);
-    const r = await digest.sendDigestTest(db, { id: admin, email: "admin@catamountsublets.com" }, me);
-    expect(r).toMatchObject({ ok: true, data: { to: "admin@catamountsublets.com", total: 1 } });
-    expect(sentInTests.map((m) => m.to)).toEqual(["admin@catamountsublets.com"]);
+    const r = await digest.sendDigestTest(db, { id: admin, email: "admin@burlingtonsublets.com" }, me);
+    expect(r).toMatchObject({ ok: true, data: { to: "admin@burlingtonsublets.com", total: 1 } });
+    expect(sentInTests.map((m) => m.to)).toEqual(["admin@burlingtonsublets.com"]);
     const [m] = sentInTests;
     expect(m.subject).toBe(`${digest.DIGEST_TEST_PREFIX}1 new sublet matching your search`);
     expect(m.headers["List-Unsubscribe"]).toContain(`t=${admin}`);

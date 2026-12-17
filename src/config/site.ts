@@ -5,37 +5,37 @@
  */
 
 export const SITE = {
-  name: "Catamount Sublets",
+  name: "Burlington Sublets",
   /** Short form for places like the share text and the og:site_name. */
-  shortName: "Catamount Sublets",
-  domain: "catamountsublets.com",
-  url: "https://catamountsublets.com",
+  shortName: "Burlington Sublets",
+  domain: "burlingtonsublets.com",
+  url: "https://burlingtonsublets.com",
   description:
     "Find and post sublets near campus in Burlington. Browse by price, semester and distance; every listing comes from a verified student.",
   /** The only support route the site advertises. */
-  supportEmail: "aaron@catamountsublets.com",
-  /** Transactional sender. Resend is verified on the root domain (8 Oct 2026); iCloud keeps the inbound MX. */
-  mailDomain: "catamountsublets.com",
-  mailFrom: "Catamount Sublets <login@catamountsublets.com>",
+  supportEmail: "aaron@burlingtonsublets.com",
+  /** Transactional sender. Resend is verified on the root domain; iCloud keeps the inbound MX. */
+  mailDomain: "burlingtonsublets.com",
+  mailFrom: "Burlington Sublets <login@burlingtonsublets.com>",
   /** Sender for the admin's own mail (listing notices, access requests), so it filters apart from codes. */
-  mailFromNotices: "Catamount Sublets <notices@catamountsublets.com>",
+  mailFromNotices: "Burlington Sublets <notices@burlingtonsublets.com>",
   /** Sender for the notes signed by the author (the welcome, an email the admin writes to one person): they are not about signing in. */
-  mailFromPersonal: "Aaron at Catamount Sublets <aaron@catamountsublets.com>",
-  mailReplyTo: "aaron@catamountsublets.com",
+  mailFromPersonal: "Aaron at Burlington Sublets <aaron@burlingtonsublets.com>",
+  mailReplyTo: "aaron@burlingtonsublets.com",
   /**
    * The weekly digest's own sending subdomain, verified in Resend separately
    * (records in docs/vercel-setup.md §5), so complaints about bulk mail can't
    * touch the root domain's reputation, which sign-in codes depend on.
    */
-  mailDigestDomain: "updates.catamountsublets.com",
-  mailFromDigest: "Catamount Sublets <digest@updates.catamountsublets.com>",
+  mailDigestDomain: "updates.burlingtonsublets.com",
+  mailFromDigest: "Burlington Sublets <digest@updates.burlingtonsublets.com>",
   /**
    * Sender for an email the admin writes to a group (src/server/services/email.ts):
    * signed by the author like his notes to one person, but from the bulk
    * subdomain, so a complaint about an announcement can't touch the root
    * domain either. Replies go to mailReplyTo.
    */
-  mailFromGroup: "Aaron at Catamount Sublets <aaron@updates.catamountsublets.com>",
+  mailFromGroup: "Aaron at Burlington Sublets <aaron@updates.burlingtonsublets.com>",
   /**
    * Messages people send a poster through the site (the relay). On their own
    * subdomain, verified in Resend separately and sent with its own key
@@ -43,8 +43,8 @@ export const SITE = {
    * touch the address that sends sign-in codes, and one on a group email or
    * the digest can't keep a seeker's message out of a poster's inbox.
    */
-  mailMessagesDomain: "messages.catamountsublets.com",
-  mailFromMessages: "Catamount Sublets <relay@messages.catamountsublets.com>",
+  mailMessagesDomain: "messages.burlingtonsublets.com",
+  mailFromMessages: "Burlington Sublets <relay@messages.burlingtonsublets.com>",
   /*
    * The digest footer's postal address is not here: it is the MAILING_ADDRESS
    * env var, read only by src/server/digest-config.ts (server-only), because
@@ -77,6 +77,15 @@ export const SITE = {
  * answer to netid@ and First.Last@, and accounts are keyed on the NetID form.
  * Champlain has no NetIDs, so any local part is fine there.
  */
+/**
+ * The addresses the site used to live at. Pages there answer with a permanent
+ * redirect to the same path on SITE.url (next.config.ts); /api/ stays
+ * reachable, because the one-click unsubscribe in mail that already went out
+ * POSTs to the old host and mail providers don't follow a redirect. This is
+ * the only place the old name may appear (scripts/check-brand.sh).
+ */
+export const FORMER_DOMAINS = ["catamountsublets.com", "www.catamountsublets.com"] as const;
+
 export const SCHOOLS = [
   { key: "uvm", name: "UVM", domains: ["uvm.edu"], localPart: "netid" },
   { key: "champlain", name: "Champlain", domains: ["mymail.champlain.edu", "champlain.edu"], localPart: "any" },
@@ -226,6 +235,8 @@ export const LEGACY = {
   /** The About page's history: when the old site started (the author's recollection; no exact day is recorded), the day this site took over (Eastern), and the days it opened up. */
   started: "early 2025",
   movedOn: "2026-10-09",
+  /** The day the site took its current name and address (Eastern). Planned; change it if the cutover moves. What's new hides its entry until then. */
+  renamedOn: "2027-01-02",
   publicBrowsingOn: "2026-11-17",
   openedUpOn: "2026-12-02",
 } as const;

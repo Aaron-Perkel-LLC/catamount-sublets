@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { FORMER_DOMAINS, SITE } from "./src/config/site";
 
 const nextConfig: NextConfig = {
   // Native and WASM packages stay in node_modules, not the bundle.
@@ -24,8 +25,21 @@ const nextConfig: NextConfig = {
   // The map used to be its own page; it is Browse's map view now. Old links
   // (shared, bookmarked, in sent email) keep working, filters and all: Next
   // carries the query string across.
+  //
+  // The site's former addresses answer every page with a 301 to the same path
+  // here (Next carries the query string across), so shared links, bookmarks,
+  // links in sent email and search results keep working. /api/ is left alone
+  // on the old host: see FORMER_DOMAINS.
   async redirects() {
-    return [{ source: "/map", destination: "/browse?view=map", permanent: true }];
+    return [
+      ...FORMER_DOMAINS.map((host) => ({
+        source: "/:path((?!api/).*)",
+        has: [{ type: "host" as const, value: host }],
+        destination: `${SITE.url}/:path`,
+        statusCode: 301 as const,
+      })),
+      { source: "/map", destination: "/browse?view=map", permanent: true },
+    ];
   },
   // The CSP is set per request in src/proxy.ts (it carries a nonce); the
   // static headers live here.

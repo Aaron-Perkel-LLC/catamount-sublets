@@ -1,6 +1,6 @@
 /**
  * The welcome recipients as CSV files of 15 addresses each, for sending by
- * hand (BCC from aaron@catamountsublets.com) if Resend cannot be used:
+ * hand (BCC from the support address) if Resend cannot be used:
  *   npm run welcome-batches            → ~/sublet-migration/welcome-batches/batch-01.csv …
  * Same audience as send-welcome: migrated accounts, admins left out, addresses
  * already in the welcome log left out. The files hold real addresses: they
