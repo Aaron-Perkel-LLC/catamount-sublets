@@ -1,8 +1,8 @@
 # Burlington Sublets
 
-A sublet marketplace for University of Vermont students, live at
+A sublet marketplace for students in Burlington, Vermont, live at
 [burlingtonsublets.com](https://burlingtonsublets.com). Students sign in with
-their university email, post one sublet listing each, and browse the others by
+their school email, post one sublet listing each, and browse the others by
 price, semester, distance from campus and amenities, on a grid or a map. A
 listing can be shared outside sign-in through a public preview link.
 
