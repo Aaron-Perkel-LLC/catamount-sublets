@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
 
 /**
@@ -73,11 +74,42 @@ describe("digest cron route", () => {
     expect((await cronGET(new Request("http://localhost/api/cron/digest", { headers: { authorization: "Bearer wrong" } }))).status).toBe(401);
   });
 
+  const authed = () => new Request("http://localhost/api/cron/digest", { headers: { authorization: "Bearer a-test-cron-secret-0123456789" } });
+
   it("does nothing while the switch is off", async () => {
     process.env.CRON_SECRET = "a-test-cron-secret-0123456789";
-    const res = await cronGET(new Request("http://localhost/api/cron/digest", { headers: { authorization: "Bearer a-test-cron-secret-0123456789" } }));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ acted: false, reason: "switched_off", sent: 0 });
-    delete process.env.CRON_SECRET;
+    // Monday 21 Dec 2026, 08:00 Eastern: the digest's hour, so the route reaches the database.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-21T13:00:00Z") });
+    try {
+      const res = await cronGET(authed());
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ acted: false, reason: "switched_off", sent: 0 });
+    } finally {
+      vi.useRealTimers();
+      delete process.env.CRON_SECRET;
+    }
+  });
+
+  it("answers outside the digest morning without touching the database", async () => {
+    process.env.CRON_SECRET = "a-test-cron-secret-0123456789";
+    await h.db.delete(s.siteSettings).where(eq(s.siteSettings.key, "cron_runs"));
+    // Tuesday 22 Dec 2026, 08:00 Eastern.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T13:00:00Z") });
+    const real = h.db;
+    h.db = new Proxy(real, {
+      get() {
+        throw new Error("the database was touched");
+      },
+    });
+    try {
+      const res = await cronGET(authed());
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ acted: false, reason: "not_the_day" });
+    } finally {
+      h.db = real;
+      vi.useRealTimers();
+      delete process.env.CRON_SECRET;
+    }
+    expect(await h.db.select().from(s.siteSettings).where(eq(s.siteSettings.key, "cron_runs"))).toEqual([]);
   });
 });
