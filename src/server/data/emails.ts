@@ -188,7 +188,7 @@ export const RETRY_AFTER_MS = 5 * 60_000;
 /**
  * Takes the next recipient to send to and marks it `sending`, or returns
  * null when none is ready. One statement, and SKIP LOCKED, so two drains of
- * the same email (the request that sent it and the hourly cron) never take
+ * the same email (the request that sent it and the email cron) never take
  * the same row. Comes back with whether the account may be mailed now, since
  * someone can be banned or unsubscribe after the list was frozen.
  */

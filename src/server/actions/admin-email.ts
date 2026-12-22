@@ -85,7 +85,7 @@ const sendInput = z.object({ check: z.string().regex(/^[0-9a-f]{32}$/), typed: z
 /**
  * Send, confirmed. The recipients are frozen and queued before this
  * answers; the sending itself runs after the response, so it doesn't depend
- * on the page staying open, and the hourly cron finishes anything it can't.
+ * on the page staying open, and the email cron (every three hours) finishes anything it can't.
  */
 export async function adminEmailSend(emailId: number, input: unknown): Promise<Result<SendStarted>> {
   const me = await requireAdmin();
