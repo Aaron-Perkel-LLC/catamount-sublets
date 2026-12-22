@@ -9,7 +9,7 @@ describe("isTestAddress", () => {
     }
   });
   it("leaves real addresses alone", () => {
-    for (const e of ["jdoe@uvm.edu", "seeder@uvm.edu", "jsmith2@uvm.edu", "aaron@catamountsublets.com", "testa@uvm.edu"]) {
+    for (const e of ["jdoe@uvm.edu", "seeder@uvm.edu", "jsmith2@uvm.edu", "aaron@burlingtonsublets.com", "testa@uvm.edu"]) {
       expect(isTestAddress(e), e).toBe(false);
     }
   });

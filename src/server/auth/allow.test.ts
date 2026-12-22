@@ -30,7 +30,7 @@ describe("assertEmailAllowed (the server's one gate)", () => {
     expect(await assertEmailAllowed(db, "JDoe@uvm.edu")).toEqual({ email: "jdoe@uvm.edu", tier: "student" });
     expect(await assertEmailAllowed(db, "jane.smith@mymail.champlain.edu")).toEqual({ email: "jane.smith@mymail.champlain.edu", tier: "student" });
     expect(await assertEmailAllowed(db, "staff.person@champlain.edu")).toMatchObject({ tier: "student" });
-    expect(await assertEmailAllowed(db, "admin@catamountsublets.com")).toMatchObject({ tier: "student" });
+    expect(await assertEmailAllowed(db, "admin@burlingtonsublets.com")).toMatchObject({ tier: "student" });
   });
 
   it("gives any other real address the community tier", async () => {

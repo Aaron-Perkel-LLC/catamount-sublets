@@ -56,7 +56,7 @@ describe("submitAccessRequest", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ kind: "school", name: "Sam Rivera", email: "sam@example.org", school: "Champlain College" });
     expect(sentInTests).toHaveLength(1);
-    expect(sentInTests[0]).toMatchObject({ to: "admin@catamountsublets.com", kind: "access_request" });
+    expect(sentInTests[0]).toMatchObject({ to: "admin@burlingtonsublets.com", kind: "access_request" });
     expect(sentInTests[0].text).toContain("Champlain College");
   });
 

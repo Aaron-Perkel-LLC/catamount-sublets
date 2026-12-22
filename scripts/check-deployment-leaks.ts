@@ -5,7 +5,7 @@
  * no session, and one read-only transaction.
  *
  *   BASE=https://<deployment> [BYPASS=<protection-bypass token> | TRUSTED_OIDC_TOKEN=<VERCEL_OIDC_TOKEN>] \
- *   DATABASE_URL_READONLY=$(neonctl connection-string <branch> --project-id … --org-id … --database-name catamount_sublets) \
+ *   DATABASE_URL_READONLY=$(neonctl connection-string <branch> --project-id … --org-id … --database-name <database>) \
  *   npm run check:deployment-leaks
  *
  * For a protected preview without the bypass secret, run it under

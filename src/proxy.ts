@@ -27,7 +27,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const PROTECTED = ["/post", "/account", "/saved", "/admin", "/welcome"];
 const BOARD = ["/browse", "/listing"];
 const under = (pathname: string, roots: readonly string[]) => roots.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-const COOKIE_NAMES = ["__Secure-catamount.session_token", "catamount.session_token"];
+const COOKIE_NAMES = ["__Secure-sublets.session_token", "sublets.session_token"];
 
 function csp(nonce: string): string {
   const dev = process.env.NODE_ENV !== "production";

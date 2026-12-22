@@ -91,7 +91,7 @@ describe("the migration", () => {
     expect(plan.excluded).toEqual({ netids: ["optout"], listingIds: [3] });
     expect(plan.users.map((u) => [u.legacyNetid, u.email, u.role, u.name, u.firstName, u.lastName])).toEqual([
       ["jsmith", "jsmith@uvm.edu", "user", "Sam", "Sam", null],
-      ["admin1", "admin@catamountsublets.com", "admin", "admin1", null, null],
+      ["admin1", "admin@burlingtonsublets.com", "admin", "admin1", null, null],
       ["gone", "gone@uvm.edu", "user", "Gone", null, null], // a "name shown" that is the username is no name
     ]);
     expect(plan.listingSemesters.filter((x) => x.listingId === 187)).toEqual([

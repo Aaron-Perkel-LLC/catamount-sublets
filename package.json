@@ -1,5 +1,5 @@
 {
-  "name": "catamount-sublets",
+  "name": "burlington-sublets",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -18,6 +18,7 @@
     "email:dev": "email dev --dir src/emails --port 3001",
     "migrate:legacy": "node --env-file-if-exists=.env.local --import tsx scripts/migrate-legacy/index.ts",
     "delete-user": "node --env-file-if-exists=.env.local --import tsx scripts/admin/delete-user.ts",
+    "change-admin-email": "node --env-file-if-exists=.env.local --import tsx scripts/admin/change-admin-email.ts",
     "check:brand": "bash scripts/check-brand.sh",
     "check:public-leaks": "node --import tsx scripts/check-public-leaks.ts",
     "check:deployment-leaks": "node --import tsx scripts/check-deployment-leaks.ts",

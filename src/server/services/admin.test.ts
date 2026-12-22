@@ -30,7 +30,7 @@ beforeAll(async () => {
     { code: "spring27", name: "Spring 2027", sortOrder: 2 },
   ]);
   for (const [key, email, role] of [
-    ["admin", "aaron@catamountsublets.com", "admin"],
+    ["admin", "aaron@burlingtonsublets.com", "admin"],
     ["a", "a@uvm.edu", "user"],
     ["b", "b@uvm.edu", "user"],
     ["c", "c@uvm.edu", "user"],

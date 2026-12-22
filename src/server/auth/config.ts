@@ -124,7 +124,7 @@ export function buildAuth(db: Db) {
     },
 
     advanced: {
-      cookiePrefix: "catamount",
+      cookiePrefix: "sublets",
       useSecureCookies: isProductionEnv(),
       database: { generateId: "uuid" },
     },

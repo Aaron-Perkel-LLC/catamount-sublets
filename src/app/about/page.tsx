@@ -45,8 +45,8 @@ const HISTORY: readonly { when: string; date?: string; title: string; body: stri
   {
     when: longDate(LEGACY.movedOn),
     date: LEGACY.movedOn,
-    title: `${LEGACY.name} becomes ${SITE.name}`,
-    body: "It moved to its own address with a new name, rebuilt from scratch. Listings came along, and signing in became a one-time code sent to your school email.",
+    title: `${LEGACY.name} moves to its own address`,
+    body: "It moved off the university's servers with a new name, rebuilt from scratch. Listings came along, and signing in became a one-time code sent to your school email.",
   },
   {
     when: longDate(LEGACY.publicBrowsingOn),
@@ -59,6 +59,12 @@ const HISTORY: readonly { when: string; date?: string; title: string; body: stri
     date: LEGACY.openedUpOn,
     title: `${SCHOOLS[1].name} joins, and any email can sign in`,
     body: `${SCHOOLS[1].name} students can post, just like at ${SCHOOLS[0].name}. Everyone else can sign in with any email to message posters and save searches.`,
+  },
+  {
+    when: longDate(LEGACY.renamedOn),
+    date: LEGACY.renamedOn,
+    title: `The site becomes ${SITE.name}`,
+    body: `A new name and a new address, ${SITE.domain}. Nothing else changed: accounts, listings, saved places and saved searches all came along, and old links still work.`,
   },
 ];
 
