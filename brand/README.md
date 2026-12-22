@@ -1,17 +1,28 @@
 # Logo and brand
 
-The mark is two houses: a maple one behind a lake-blue one with an arched door. A drawn logo may replace it; if one arrives, replace these together:
+The mark is a house holding a view of the lake at sunset: a sky-blue gable, navy mountains, the sun with a lighter rim going down behind one cream wave, and the lake below. There is no door. Replace these together:
 
 | File | What |
 |---|---|
-| `src/components/Mark.tsx` | The inline SVG beside the name in every header |
-| `src/app/icon.svg` | Browser tab icon (bolder drawing on a lake tile) |
-| `src/app/favicon.ico` | 16, 32 and 48 px |
-| `src/app/apple-icon.png` | 180 px |
+| `src/components/Mark.tsx` | The inline SVG beside the name in every header (the small drawing) |
+| `src/app/icon.svg` | Browser tab icon (the small drawing) |
+| `src/app/favicon.ico` | 16, 32 and 48 px, from the small drawing |
+| `src/app/apple-icon.png` | 180 px, on a lake tile |
 | `public/og-default.png` | 1200×630 default link preview |
 | `public/story-default.png` | 1080×1920 default story image |
 
-The vector masters are in this folder: `mark.svg` (for light backgrounds, with a real gap between the houses) and `mark-on-lake.svg` (cream front house, for the lake tile and the share images).
+The vector masters are in this folder:
+
+| File | What |
+|---|---|
+| `mark.svg` | The mark, for light backgrounds |
+| `mark-small.svg` | The same drawing with a bigger sun and a heavier wave, for 16–44 px |
+| `mark-keyline.svg` | The mark with a cream line around the house, for dark backgrounds; the drawing inside is unchanged |
+| `mark-on-lake.svg` | The keyline mark on a rounded lake tile |
+| `mark-mono-lake.svg`, `mark-mono-ink.svg`, `mark-mono-cream.svg` | One colour: the house with the ridge, the sun's rim and the wave cut out (cream is for dark backgrounds) |
+| `mark-small-mono-*.svg` | One colour at small sizes |
+
+The house is never filled cream and the sun's rim is 22 units on the 800-unit drawing; derive new files from `mark.svg`, never redraw it.
 
 ## Colours
 
