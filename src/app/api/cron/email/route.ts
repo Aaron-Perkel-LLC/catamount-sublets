@@ -6,14 +6,16 @@ import { recordCronRun } from "@/server/data/cron-runs";
 import { resumeSending } from "@/server/services/email";
 
 export const runtime = "nodejs";
-/** A run stops claiming recipients at 240 s; the next hour finishes the rest. */
+/** A run stops claiming recipients at 240 s; the next run, three hours on, finishes the rest. */
 export const maxDuration = 300;
 
 /**
  * The admin's email, picked up where a send left off (vercel.json: every
- * hour, at half past). Sending normally finishes in the request that
+ * three hours, at half past; hourly woke the suspended Neon compute 24
+ * times a day to find nothing sending). Sending normally finishes in the request that
  * started it; this is for what didn't: a recipient whose send was cut off,
- * or one waiting for another try after a temporary failure. With nothing
+ * or one waiting for another try after a temporary failure (so a retry can
+ * now wait up to three hours). With nothing
  * still sending it returns at once. Nothing here starts an email.
  */
 export async function GET(request: Request) {

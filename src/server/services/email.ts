@@ -28,7 +28,7 @@ import { linkSecret } from "@/server/signed-link";
  * once) and returns; drain() then sends one message per recipient, each
  * under its own provider idempotency key, pausing between them. Whatever a
  * drain doesn't finish (a crashed function, a temporary failure waiting for
- * its next try) the hourly cron picks up through resumeSending().
+ * its next try) the email cron (every three hours) picks up through resumeSending().
  *
  * Nobody banned is ever mailed. Nobody marked Stop email is in a group
  * email; one written to them alone needs "send anyway", which is recorded.
