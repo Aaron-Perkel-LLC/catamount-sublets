@@ -10,11 +10,8 @@ const HOUSE = "M388,12Q400,0 412,12L790,390Q800,400 800,414V780Q800,800 780,800H
  * because a header logo is 32–36 px. Change it together with
  * src/app/icon.svg, favicon.ico, apple-icon.png and the two defaults in
  * public/ (brand/README.md).
- *
- * `lights` hangs a string of coloured lights along the roofline: the holiday
- * variant, which only the per-request frames ask for (src/lib/season.ts).
  */
-export function Mark({ className = "h-8 w-8", lights = false }: { className?: string; lights?: boolean }) {
+export function Mark({ className = "h-8 w-8" }: { className?: string }) {
   const clip = useId();
   return (
     <svg viewBox="0 0 800 800" className={className} aria-hidden="true" focusable="false">
@@ -38,15 +35,6 @@ export function Mark({ className = "h-8 w-8", lights = false }: { className?: st
           stroke="#f7f3ec"
           strokeWidth="40"
         />
-        {lights && (
-          <g>
-            <path d="M150,330L400,80L650,330" fill="none" stroke="#0F2C41" strokeWidth="10" strokeLinejoin="round" />
-            <circle cx="225" cy="262" r="26" fill="#F0923A" />
-            <circle cx="315" cy="172" r="26" fill="#F7F3EC" />
-            <circle cx="485" cy="172" r="26" fill="#F0923A" />
-            <circle cx="575" cy="262" r="26" fill="#F7F3EC" />
-          </g>
-        )}
       </g>
     </svg>
   );

@@ -219,15 +219,6 @@ export const OTP = {
   perAddressPerHour: 5,
 } as const;
 
-/**
- * The holiday dressing (string lights under the header, snow on the front
- * page, a snowbank on the footer): shown on these Eastern days, both
- * inclusive, and gone by itself after `through` (src/lib/season.ts): up
- * through New Year's Day, off on 2 January. The years are written out, so it
- * does not return until these two dates are changed.
- */
-export const HOLIDAY = { from: "2026-12-01", through: "2027-01-01" } as const;
-
 /** The site this one replaces. */
 export const LEGACY = {
   /** Named only in the one welcome message and the About page's history, so people recognise what moved. */
